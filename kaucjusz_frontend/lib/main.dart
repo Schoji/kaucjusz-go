@@ -66,16 +66,14 @@ class _MainAppState extends State<MainApp> {
         ),
       ),
       home: Scaffold(
-        appBar: _selectedIndex != 3 && _selectedIndex != 0
+        appBar:
+            _selectedIndex != 3 && _selectedIndex != 1 && _selectedIndex != 0
             ? AppBar(
                 centerTitle: false,
                 title: switch (_selectedIndex) {
                   2 => Text("Najwięksi kaucjusze"),
-                  1 => Text("Twój Kaucjusz"),
                   _ => null,
                 },
-                actionsPadding: .symmetric(horizontal: 16),
-                actions: [WalletBadge()],
               )
             : null,
         extendBodyBehindAppBar: _selectedIndex == 3 ? true : false,

@@ -59,7 +59,7 @@ class _MapPageState extends State<MapPage> {
 
   Future<void> selectMachine(VendingMachine machine) async {
     if (selectedMachine != machine) {
-      await sheetController.animateTo(
+      await sheetController.animateTo(  
         0.0,
         duration: Duration(milliseconds: 250),
         curve: Curves.easeInOut,

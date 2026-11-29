@@ -1,71 +1,190 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:kaucjusz_go/pet/widgets/floating_container.dart';
+import 'package:kaucjusz_go/pet/widgets/kaucjusz_sprites.dart';
+import 'package:kaucjusz_go/pet/widgets/stat_tile.dart';
 import 'package:kaucjusz_go/service/database_service.dart';
 import 'package:kaucjusz_go/service/kaucjusz_service.dart';
+import 'package:kaucjusz_go/widgets/green_badge.dart';
+import 'package:kaucjusz_go/widgets/wallet_badge.dart';
+import 'dart:math';
 
-class PetPage extends StatelessWidget {
+import 'package:shake/shake.dart';
+
+class PetPage extends StatefulWidget {
   const PetPage({super.key});
+
+  @override
+  State<PetPage> createState() => _PetPageState();
+}
+
+class _PetPageState extends State<PetPage> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // TODO: zmien to potem
+    final paths = KaucjuszSprites.allPaths(Age.adult);
+
+    for (var path in paths) {
+      precacheImage(AssetImage(path), context);
+    }
+  }
+
+  late final ShakeDetector shake;
+
+  @override
+  void initState() {
+    super.initState();
+    shake = ShakeDetector.autoStart(
+      onPhoneShake: (event) {
+        KaucjuszService().play();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    shake.stopListening();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final DatabaseService db = DatabaseService();
-    return Container(
-      width: .infinity,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
+    final pet = KaucjuszService();
+    return ListenableBuilder(
+      listenable: KaucjuszService(),
+      builder: (context, child) {
+        return Stack(
           children: [
-            Container(
-              width: 372,
-              height: 372,
-              decoration: BoxDecoration(borderRadius: .circular(16)),
-              clipBehavior: .antiAlias,
-              child: ListenableBuilder(
-                listenable: KaucjuszService(),
-                builder: (context, child) {
-                  return switch (KaucjuszService().mood) {
-                    Mood.happy => Image.asset(
-                      "assets/kaucjusz_adult/kaucjusz_adult_happy.png",
-                    ),
-                    Mood.neutral => Image.asset(
-                      "assets/kaucjusz_adult/kaucjusz_adult_neutral.png",
-                    ),
-                    Mood.hungry => Image.asset(
-                      "assets/kaucjusz_adult/kaucjusz_adult_hungry_sad.png",
-                    ),
-                    Mood.sleeping => Image.asset(
-                      "assets/kaucjusz_adult/kaucjusz_adult_sleeping.png",
-                    ),
-                  };
-                },
-              ),
+            Positioned.fill(
+              child: SvgPicture.asset("assets/kaucjusz_tlo_light.svg"),
             ),
-            Row(
-              mainAxisAlignment: .spaceBetween,
-              children: [
-                Row(
-                  spacing: 3,
-                  crossAxisAlignment: .center,
+            SafeArea(
+              child: Align(
+                alignment: const Alignment(0, -0.3),
+                child: Container(
+                  width: 372,
+                  height: 372,
+                  decoration: BoxDecoration(borderRadius: .circular(16)),
+                  clipBehavior: .antiAlias,
+                  child: Image.asset(
+                    gaplessPlayback: true,
+
+                    KaucjuszSprites.path(pet.age, pet.mood, pet.reaction),
+                  ),
+                ),
+              ),
+
+              // FilledButton(
+              //   onPressed: () async {
+              //     final xd = await db.syncUser("lolencjusz", "hahaxd");
+              //     print(xd.toJson());
+              //   },
+              //   child: Text("ale jaja"),
+              // ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
+                child: Column(
+                  mainAxisAlignment: .spaceBetween,
                   children: [
-                    Text("Nazwa", style: t.textTheme.titleLarge),
-                    Icon(Icons.edit_outlined, size: 18),
+                    FloatingContainer(
+                      children: [
+                        Row(
+                          mainAxisAlignment: .spaceBetween,
+                          children: [
+                            Row(
+                              spacing: 4,
+                              crossAxisAlignment: .center,
+                              children: [
+                                Text(pet.name, style: t.textTheme.titleLarge),
+                                IconButton(
+                                  padding: .zero,
+                                  iconSize: 20,
+                                  constraints: BoxConstraints.tightFor(
+                                    height: 32,
+                                    width: 32,
+                                  ),
+                                  icon: Icon(Icons.edit_outlined),
+                                  onPressed: () {},
+                                  style: IconButton.styleFrom(
+                                    tapTargetSize: .shrinkWrap,
+                                  ),
+                                ),
+                                GreenBadge(
+                                  children: [
+                                    Text(
+                                      "${pet.level} LVL",
+                                      style: t.textTheme.bodyLarge,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            WalletBadge(points: 2000),
+                          ],
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            spacing: 8,
+                            children: [
+                              Expanded(
+                                child: LinearProgressIndicator(
+                                  value: pet.xp / pet.xpForNextLevel,
+                                  minHeight: 10,
+                                  borderRadius: BorderRadius.circular(1000),
+                                  color: t.colorScheme.onSecondaryContainer,
+                                  backgroundColor:
+                                      t.colorScheme.secondaryContainer,
+                                ),
+                              ),
+                              Text(
+                                "${pet.xp}/${pet.xpForNextLevel} XP",
+                                style: t.textTheme.bodyMedium,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    FloatingContainer(
+                      children: [
+                        StatTile(
+                          iconTile: SvgPicture.asset(
+                            "assets/rating_bottle_full.svg",
+                          ),
+                          needTitle: "Najedzenie",
+                          progressbarState: pet.fullness,
+                          needDescription: "Przeciągnij butelkę na Kaucjusza",
+                          needSecondaryText: "-100 pkt",
+                          iconRotation: -pi / 12,
+                        ),
+                        Divider(),
+                        StatTile(
+                          iconTile: Icon(
+                            Icons.screen_rotation,
+                            size: 50,
+                            color: t.colorScheme.onSurfaceVariant,
+                          ),
+                          needTitle: "Zabawa",
+                          progressbarState: pet.happiness,
+                          needDescription: "Potrząśnij telefonem",
+                          needSecondaryText: "Darmowe",
+                          iconRotation: 27 * pi / 180,
+                        ),
+                      ],
+                    ),
                   ],
                 ),
-                Badge(label: Text("LVL")),
-              ],
-            ),
-
-            FilledButton(
-              onPressed: () async {
-                final xd = await db.syncUser("lolencjusz", "hahaxd");
-                print(xd.toJson());
-              },
-              child: Text("ale jaja"),
+              ),
             ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 }

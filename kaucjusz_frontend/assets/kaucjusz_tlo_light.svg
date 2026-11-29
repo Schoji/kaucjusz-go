@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 682" width="360" height="682">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7FD6E6"/><stop offset=".52" stop-color="#BDEFD9"/><stop offset=".78" stop-color="#FBF3C4"/><stop offset="1" stop-color="#FBF3C4"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="300" cy="230" r="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF6B4" stop-opacity=".95"/><stop offset=".22" stop-color="#FFF6B4" stop-opacity=".95"/><stop offset=".68" stop-color="#FFF6B4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6FC873"/><stop offset=".7" stop-color="#3F9A55"/><stop offset="1" stop-color="#3F9A55"/>
+    </linearGradient>
+  </defs>
+  <rect width="360" height="682" fill="url(#sky)"/>
+  <circle cx="300" cy="230" r="110" fill="url(#sun)"/>
+  <circle cx="41.8" cy="163.0" r="12.25" fill="#fff" fill-opacity=".5" stroke="#fff" stroke-opacity=".85" stroke-width="1.5"/><circle cx="92.4" cy="256.0" r="5.25" fill="#fff" fill-opacity=".5" stroke="#fff" stroke-opacity=".85" stroke-width="1.5"/><circle cx="296.0" cy="178.0" r="7.25" fill="#fff" fill-opacity=".5" stroke="#fff" stroke-opacity=".85" stroke-width="1.5"/><circle cx="339.0" cy="345.0" r="14.25" fill="#fff" fill-opacity=".5" stroke="#fff" stroke-opacity=".85" stroke-width="1.5"/><circle cx="26.0" cy="388.0" r="7.25" fill="#fff" fill-opacity=".5" stroke="#fff" stroke-opacity=".85" stroke-width="1.5"/><circle cx="242.6" cy="133.0" r="4.25" fill="#fff" fill-opacity=".5" stroke="#fff" stroke-opacity=".85" stroke-width="1.5"/><circle cx="140.8" cy="184.0" r="3.25" fill="#fff" fill-opacity=".5" stroke="#fff" stroke-opacity=".85" stroke-width="1.5"/>
+  <ellipse cx="108" cy="482" rx="270" ry="150" fill="#A9E392"/>
+  <ellipse cx="225" cy="622" rx="279" ry="180" fill="url(#hill)"/>
+</svg>
