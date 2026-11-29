@@ -3,8 +3,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kaucjusz_go/pet/widgets/floating_container.dart';
 import 'package:kaucjusz_go/pet/widgets/kaucjusz_sprites.dart';
 import 'package:kaucjusz_go/pet/widgets/stat_tile.dart';
-import 'package:kaucjusz_go/service/database_service.dart';
 import 'package:kaucjusz_go/service/kaucjusz_service.dart';
+import 'package:kaucjusz_go/service/user_service.dart';
 import 'package:kaucjusz_go/widgets/green_badge.dart';
 import 'package:kaucjusz_go/widgets/wallet_badge.dart';
 import 'dart:math';
@@ -51,10 +51,9 @@ class _PetPageState extends State<PetPage> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final DatabaseService db = DatabaseService();
     final pet = KaucjuszService();
     return ListenableBuilder(
-      listenable: KaucjuszService(),
+      listenable: Listenable.merge([KaucjuszService(), UserService()]),
       builder: (context, child) {
         return Stack(
           children: [
@@ -124,7 +123,9 @@ class _PetPageState extends State<PetPage> {
                                 ),
                               ],
                             ),
-                            WalletBadge(points: 2000),
+                            WalletBadge(
+                              points: UserService().profile?.currentPoints ?? 0,
+                            ),
                           ],
                         ),
                         Padding(

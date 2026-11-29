@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:kaucjusz_go/login/login_page.dart';
 import 'package:kaucjusz_go/map/widgets/draggable_sheet.dart';
 import 'package:kaucjusz_go/models/reviews.dart';
 import 'package:kaucjusz_go/models/vending_machine.dart';
@@ -9,6 +8,7 @@ import 'package:kaucjusz_go/models/vending_machine_details.dart';
 import 'package:kaucjusz_go/service/database_service.dart';
 import 'package:kaucjusz_go/service/recent_search_service.dart';
 import 'package:kaucjusz_go/settings/settings_page.dart';
+import 'package:kaucjusz_go/widgets/user_avatar.dart';
 
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -59,7 +59,7 @@ class _MapPageState extends State<MapPage> {
 
   Future<void> selectMachine(VendingMachine machine) async {
     if (selectedMachine != machine) {
-      await sheetController.animateTo(  
+      await sheetController.animateTo(
         0.0,
         duration: Duration(milliseconds: 250),
         curve: Curves.easeInOut,
@@ -198,12 +198,7 @@ class _MapPageState extends State<MapPage> {
                       builder: (context) => const SettingsPage(),
                     ),
                   ),
-                  child: CircleAvatar(
-                    radius: 16,
-                    backgroundColor: t.colorScheme.primary,
-                    foregroundColor: t.colorScheme.onPrimary,
-                    child: Text("A"),
-                  ),
+                  child: UserAvatar(),
                 ),
               ],
               barLeading: SizedBox.shrink(),
@@ -292,16 +287,6 @@ class _MapPageState extends State<MapPage> {
                     }
                   },
             ),
-          ),
-        ),
-        Align(
-          alignment: AlignmentGeometry.centerRight,
-          child: FloatingActionButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (context) => const LoginPage()),
-            ),
-            child: Icon(Icons.login),
           ),
         ),
         DraggableSheet(

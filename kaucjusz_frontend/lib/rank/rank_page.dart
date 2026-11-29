@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kaucjusz_go/rank/widgets/podium_place.dart';
 import 'package:kaucjusz_go/rank/widgets/rank_row.dart';
 import 'package:kaucjusz_go/rank/widgets/rank_type_switch.dart';
-import 'package:kaucjusz_go/widgets/green_badge.dart';
-import 'package:kaucjusz_go/widgets/theme_extensions.dart';
+import 'package:kaucjusz_go/service/user_service.dart';
 
 enum RankType { local, global }
 
@@ -33,6 +31,7 @@ class _RankPageState extends State<RankPage>
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final user = UserService();
     return Stack(
       children: [
         Padding(
@@ -108,7 +107,7 @@ class _RankPageState extends State<RankPage>
               alignment: .bottomCenter,
               child: RankRow.user(
                 place: 67,
-                username: "Tromboner69",
+                username: user.profile?.nickname ?? "No username",
                 level: 21,
               ),
             ),

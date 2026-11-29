@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:kaucjusz_go/pet/pet_page.dart';
-import 'package:kaucjusz_go/map/map_page.dart';
-import 'package:kaucjusz_go/rank/rank_page.dart';
-import 'package:kaucjusz_go/receipt/receipt_page.dart';
+import 'package:kaucjusz_go/home_shell.dart';
+import 'package:kaucjusz_go/login/login_page.dart';
+import 'package:kaucjusz_go/service/auth_service.dart';
 import 'package:kaucjusz_go/service/kaucjusz_service.dart';
 import 'package:kaucjusz_go/service/recent_search_service.dart';
-import 'package:kaucjusz_go/widgets/navigation_bar.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:kaucjusz_go/widgets/wallet_badge.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -21,33 +18,12 @@ Future<void> main() async {
   runApp(const MainApp());
 }
 
-class MainApp extends StatefulWidget {
+class MainApp extends StatelessWidget {
   const MainApp({super.key});
 
   @override
-  State<MainApp> createState() => _MainAppState();
-}
-
-class _MainAppState extends State<MainApp> {
-  int _selectedIndex = 0;
-  bool navbarVisible = true;
-
-  // tabiki uwu
-  late final List<Widget> _screens = [
-    MapPage(
-      onSheetVisibilityChanged: (value) => {
-        setState(() {
-          navbarVisible = !value;
-        }),
-      },
-    ),
-    PetPage(),
-    RankPage(),
-    ReceiptPage(),
-  ];
-
-  @override
   Widget build(BuildContext context) {
+    final auth = AuthService();
     final t = Theme.of(context);
     return MaterialApp(
       theme: ThemeData(
@@ -65,30 +41,16 @@ class _MainAppState extends State<MainApp> {
           ),
         ),
       ),
-      home: Scaffold(
-        appBar:
-            _selectedIndex != 3 && _selectedIndex != 1 && _selectedIndex != 0
-            ? AppBar(
-                centerTitle: false,
-                title: switch (_selectedIndex) {
-                  2 => Text("Najwięksi kaucjusze"),
-                  _ => null,
-                },
-              )
-            : null,
-        extendBodyBehindAppBar: _selectedIndex == 3 ? true : false,
-        body: _screens[_selectedIndex],
-        extendBody: _selectedIndex == 0,
-        bottomNavigationBar: AnimatedSlide(
-          offset: navbarVisible ? Offset.zero : const Offset(0, 1),
-          duration: Duration(milliseconds: 100),
-          child: NavBar(
-            selectedIndex: _selectedIndex,
-            onTap: (value) => setState(() {
-              _selectedIndex = value;
-            }),
-          ),
-        ),
+      home: StreamBuilder(
+        stream: auth.authStateChanges,
+        builder: (context, userSnapshot) {
+          if (userSnapshot.connectionState == .waiting) {
+            return Scaffold(body: Center(child: CircularProgressIndicator()));
+          } else if (userSnapshot.data == null) {
+            return LoginPage();
+          }
+          return HomeShell();
+        },
       ),
     );
   }
