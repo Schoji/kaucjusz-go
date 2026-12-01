@@ -1,6 +1,9 @@
 package com.kaucjuszGo.domain.pet;
 
+import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HexFormat;
 import java.util.UUID;
 
 import com.kaucjuszGo.domain.user.UserEntity;
@@ -24,6 +27,8 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class PetEntity {
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+  
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", nullable = false, unique = true)
@@ -45,6 +50,12 @@ public class PetEntity {
     @Column(name = "base_mood", nullable = false)
     private Integer baseMood = 100;
 
+    @Column(name = "rng_seed", nullable = false, updatable = false, length = 64)
+    private String rngSeed;
+
+    @Column(name = "action_seq", nullable = false)
+    private Long actionSeq = 0L;
+
     @Column(name = "last_interaction_at", nullable = false)
     private Instant lastInteractionAt;
 
@@ -53,11 +64,23 @@ public class PetEntity {
 
     @PrePersist
     protected void prePersist() {
+        if (rngSeed == null || rngSeed.isBlank()){
+            byte[] bytes = new byte[32];
+            SECURE_RANDOM.nextBytes(bytes);
+            rngSeed = HexFormat.of().formatHex(bytes);
+        }
         if (createdAt == null) {
             createdAt = Instant.now();
         }
+        createdAt = createdAt.truncatedTo(ChronoUnit.SECONDS);
+
+        if (actionSeq == null){
+            actionSeq = 0L;
+        }
         if (lastInteractionAt == null) {
             lastInteractionAt = createdAt;
+        } else {
+            lastInteractionAt = lastInteractionAt.truncatedTo(ChronoUnit.SECONDS);
         }
         if (level == null) {
             level = 1;

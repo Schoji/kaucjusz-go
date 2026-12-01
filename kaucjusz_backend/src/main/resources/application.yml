@@ -30,3 +30,22 @@ springdoc:
     path: /v3/api-docs
   swagger-ui:
     path: /docs
+
+kaucjusz:
+  pet:
+    grace-period-minutes: 30
+    tick-minutes: 15
+    hunger-decay-per-tick: 1
+    mood-decay-every-n-ticks: 2
+    hungry-mood-threshold: 30
+    max-decay-ticks: 500
+    feed-cost-points: 20
+    feed-base-hunger-gain: 25
+    feed-base-mood-gain: 10
+    feed-base-xp-gain: 20
+    rng-variance-percent: 10
+    base-xp-to-level-up: 100
+    xp-step-per-level: 50
+    max-offline-hours: 48
+    max-future-drift-seconds: 120
+    max-sync-batch-size: 50
