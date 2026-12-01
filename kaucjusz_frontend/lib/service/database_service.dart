@@ -1,3 +1,4 @@
+import 'package:kaucjusz_go/models/ranking.dart';
 import 'package:kaucjusz_go/models/reviews.dart';
 import 'package:kaucjusz_go/models/user_sync.dart';
 import 'package:kaucjusz_go/models/vending_machine.dart';
@@ -103,6 +104,19 @@ class DatabaseService {
     if (response.statusCode != 201) {
       throw Exception("HTTP ${response.statusCode}: ${response.body}");
     }
+  }
+
+  Future<Ranking> getRanking(RankType type) async {
+    final uri = Uri.parse("$databaseUrl/rankings/${type.name}");
+
+    final response = await http.get(uri, headers: await _headers({}));
+
+    if (response.statusCode != 200) {
+      throw Exception("HTTP ${response.statusCode}: ${response.body}");
+    }
+
+    final data = jsonDecode(response.body);
+    return Ranking.fromJson(data as Map<String, dynamic>);
   }
 
   Future<Map<String, String>> _headers(

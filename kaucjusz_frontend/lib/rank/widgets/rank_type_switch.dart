@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:kaucjusz_go/rank/rank_page.dart';
+import 'package:kaucjusz_go/models/ranking.dart';
 
-class RankTypeSwitch extends StatefulWidget {
-  const RankTypeSwitch({super.key, required this.onChanged});
+class RankTypeSwitch extends StatelessWidget {
+  const RankTypeSwitch({
+    super.key,
+    required this.onChanged,
+    required this.selected,
+  });
 
   final ValueChanged<RankType> onChanged;
-
-  @override
-  State<RankTypeSwitch> createState() => _RankTypeSwitchState();
-}
-
-class _RankTypeSwitchState extends State<RankTypeSwitch> {
-  RankType selectedTab = RankType.local;
+  final RankType selected;
 
   @override
   Widget build(BuildContext context) {
@@ -21,20 +19,15 @@ class _RankTypeSwitchState extends State<RankTypeSwitch> {
         ConnectedButtonSegment(
           buttonType: .left,
           label: "Lokalnie",
-          onPressed: () => setState(() {
-            selectedTab = RankType.local;
-            widget.onChanged(RankType.local);
-          }),
-          isSelected: selectedTab == RankType.local,
+          onPressed: () => onChanged(.local),
+          isSelected: selected == RankType.local,
         ),
         ConnectedButtonSegment(
           buttonType: .right,
           label: "Globalnie",
-          onPressed: () => setState(() {
-            selectedTab = RankType.global;
-            widget.onChanged(RankType.global);
-          }),
-          isSelected: selectedTab == RankType.global,
+          onPressed: () => onChanged(.global),
+
+          isSelected: selected == RankType.global,
         ),
       ],
     );
