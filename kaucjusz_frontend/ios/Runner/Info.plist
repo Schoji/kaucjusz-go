@@ -49,6 +49,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>We need your camera to scan your bill</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>We need your location to show nearby bottle return points</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>We need your microphone to use your camera XDD</string>
 	<key>UIApplicationSceneManifest</key>
