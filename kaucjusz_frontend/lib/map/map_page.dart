@@ -294,6 +294,14 @@ class _MapPageState extends State<MapPage> {
           detailsFuture: _detailsFuture,
           sheetController: sheetController,
           reviewsFuture: _reviewsFuture,
+          onReviewAdded: () {
+            final machine = selectedMachine;
+            if (machine == null) return;
+            setState(() {
+              _detailsFuture = db.getVendingMachine(machine.id);
+              _reviewsFuture = db.getReviews(machine.id);
+            });
+          },
           onPeekSizeChanged: (value) async {
             setState(() {
               peekSize = value;

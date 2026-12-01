@@ -14,6 +14,7 @@ VendingMachineDetails _$VendingMachineDetailsFromJson(
       ? null
       : OpeningHours.fromJson(json['openingHours'] as Map<String, dynamic>),
   reviewsCount: (json['reviewsCount'] as num).toInt(),
+  averageRating: (json['averageRating'] as num).toDouble(),
 );
 
 Map<String, dynamic> _$VendingMachineDetailsToJson(
@@ -22,6 +23,7 @@ Map<String, dynamic> _$VendingMachineDetailsToJson(
   'id': instance.id,
   'openingHours': instance.openingHours?.toJson(),
   'reviewsCount': instance.reviewsCount,
+  'averageRating': instance.averageRating,
 };
 
 OpeningHours _$OpeningHoursFromJson(Map<String, dynamic> json) => OpeningHours(

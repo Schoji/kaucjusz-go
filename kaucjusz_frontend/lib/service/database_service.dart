@@ -85,6 +85,26 @@ class DatabaseService {
     return UserSync.fromJson(data as Map<String, dynamic>);
   }
 
+  Future<void> addReview(
+    int rating,
+    String? comment,
+    String vendingMachineId,
+  ) async {
+    final uri = Uri.parse(
+      "$databaseUrl/vending-machines/$vendingMachineId/reviews",
+    );
+
+    final response = await http.post(
+      uri,
+      headers: await _headers({"Content-Type": "application/json"}),
+      body: jsonEncode({"rating": rating, "comment": comment}),
+    );
+
+    if (response.statusCode != 201) {
+      throw Exception("HTTP ${response.statusCode}: ${response.body}");
+    }
+  }
+
   Future<Map<String, String>> _headers(
     Map<String, String> additionalHeaders,
   ) async {
