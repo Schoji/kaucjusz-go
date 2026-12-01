@@ -7,11 +7,13 @@ class VendingMachineDetails {
   final String id;
   final OpeningHours? openingHours;
   final int reviewsCount;
+  final double averageRating;
 
   VendingMachineDetails({
     required this.id,
     required this.openingHours,
     required this.reviewsCount,
+    required this.averageRating,
   });
 
   factory VendingMachineDetails.fromJson(Map<String, dynamic> json) =>

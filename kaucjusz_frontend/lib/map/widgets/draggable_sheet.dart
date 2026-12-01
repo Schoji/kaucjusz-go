@@ -8,6 +8,9 @@ import 'package:kaucjusz_go/models/vending_machine.dart';
 import 'package:kaucjusz_go/models/vending_machine_details.dart';
 import 'package:kaucjusz_go/widgets/theme_extensions.dart';
 import 'package:kaucjusz_go/map/widgets/drag_handle.dart';
+import 'dart:io';
+
+import 'package:url_launcher/url_launcher.dart';
 
 const double handleHeight = 48;
 
@@ -19,6 +22,7 @@ class DraggableSheet extends StatefulWidget {
     this.detailsFuture,
     this.reviewsFuture,
     this.onPeekSizeChanged,
+    this.onReviewAdded,
   });
 
   final DraggableScrollableController sheetController;
@@ -26,6 +30,7 @@ class DraggableSheet extends StatefulWidget {
   final Future<VendingMachineDetails>? detailsFuture;
   final Future<Reviews>? reviewsFuture;
   final ValueChanged<double>? onPeekSizeChanged;
+  final VoidCallback? onReviewAdded;
 
   @override
   State<DraggableSheet> createState() => _DraggableSheetState();
@@ -163,43 +168,94 @@ class _DraggableSheetState extends State<DraggableSheet> {
                                           ),
                                         ],
                                       ),
-                                      if (machine.averageRating > 0.0)
-                                        Padding(
-                                          padding: const EdgeInsets.all(8.0),
-                                          child: Row(
-                                            spacing: 8,
-                                            children: [
-                                              Text(
-                                                machine.averageRating
-                                                    .toString(),
-                                                style: t
-                                                    .textTheme
-                                                    .displayMediumEmphasized,
+                                      FutureBuilder(
+                                        future: widget.detailsFuture,
+                                        builder: (context, snapshot) {
+                                          final rating =
+                                              snapshot.data?.averageRating ??
+                                              machine.averageRating;
+                                          final reviewsCount =
+                                              snapshot.data?.reviewsCount ??
+                                              machine.reviewsCount;
+                                          if (rating > 0.0) {
+                                            return Padding(
+                                              padding: const EdgeInsets.all(
+                                                8.0,
                                               ),
-
-                                              Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
+                                              child: Row(
+                                                spacing: 8,
                                                 children: [
-                                                  RatingBuilder(
-                                                    rating:
-                                                        machine.averageRating,
-                                                  ),
                                                   Text(
-                                                    "${machine.reviewsCount} opinie",
-                                                    style:
-                                                        t.textTheme.labelMedium,
+                                                    rating.toStringAsFixed(1),
+                                                    style: t
+                                                        .textTheme
+                                                        .displayMediumEmphasized,
+                                                  ),
+
+                                                  Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      RatingBuilder(
+                                                        rating: rating,
+                                                      ),
+                                                      Text(
+                                                        "$reviewsCount opinie",
+                                                        style: t
+                                                            .textTheme
+                                                            .labelMedium,
+                                                      ),
+                                                    ],
                                                   ),
                                                 ],
                                               ),
-                                            ],
-                                          ),
-                                        ),
+                                            );
+                                          }
+                                          return Container();
+                                        },
+                                      ),
+
                                       Row(
                                         spacing: 10,
                                         children: [
                                           FilledButton.icon(
-                                            onPressed: () {},
+                                            onPressed: () async {
+                                              Uri uri;
+                                              if (Platform.isIOS) {
+                                                uri = Uri.parse(
+                                                  "https://maps.apple.com/?daddr=${machine.latitude},${machine.longitude}",
+                                                );
+                                              } else {
+                                                uri = Uri.parse(
+                                                  "https://www.google.com/maps/dir/?api=1&destination=${machine.latitude},${machine.longitude}",
+                                                );
+                                              }
+
+                                              try {
+                                                final opened = await launchUrl(
+                                                  uri,
+                                                  mode: .externalApplication,
+                                                );
+                                                if (!opened) {
+                                                  throw Exception(
+                                                    "Nie można otworzyć aplikacji map",
+                                                  );
+                                                }
+                                              } catch (error) {
+                                                if (!context.mounted) return;
+                                                ScaffoldMessenger.of(
+                                                  context,
+                                                ).showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      "Nie udało się nawigować do Kaucjomatu",
+                                                    ),
+                                                  ),
+                                                );
+                                                debugPrint(error.toString());
+                                              }
+                                            },
                                             icon: Icon(Icons.navigation),
                                             label: Text("Nawiguj"),
                                             style: FilledButton.styleFrom(
@@ -212,13 +268,22 @@ class _DraggableSheetState extends State<DraggableSheet> {
                                             ),
                                           ),
                                           FilledButton.icon(
-                                            onPressed: () => Navigator.push(
-                                              context,
-                                              MaterialPageRoute<void>(
-                                                builder: (context) =>
-                                                    const AddReview(),
-                                              ),
-                                            ),
+                                            onPressed: () async {
+                                              final result =
+                                                  await Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute<bool>(
+                                                      builder: (context) =>
+                                                          AddReview(
+                                                            vendingMachineId:
+                                                                machine.id,
+                                                          ),
+                                                    ),
+                                                  );
+                                              if (result == true) {
+                                                widget.onReviewAdded?.call();
+                                              }
+                                            },
 
                                             icon: Icon(Icons.edit),
                                             label: Text("Dodaj opinię"),
@@ -236,39 +301,6 @@ class _DraggableSheetState extends State<DraggableSheet> {
                                     ],
                                   ),
                                 ),
-                                if (machine.averageRating > 0.0)
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Divider(),
-                                      Text(
-                                        "Opinie",
-                                        style:
-                                            t.textTheme.titleMediumEmphasized,
-                                      ),
-                                    ],
-                                  )
-                                else
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.center,
-                                    spacing: 4,
-                                    children: [
-                                      SvgPicture.asset(
-                                        "assets/shrug_bottle_light.svg",
-                                      ),
-                                      Text(
-                                        "Ten kaucjomat nie ma jeszcze żadnej opinii",
-                                        style: t.textTheme.titleMedium,
-                                      ),
-                                      Text(
-                                        "Bądź pierwszą osobą, która podzieli się swoją opinią i pomoże innym!",
-                                        style: t.textTheme.bodyMedium,
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ],
-                                  ),
                                 FutureBuilder(
                                   future: widget.reviewsFuture,
                                   builder: (context, asyncSnapshot) {
@@ -279,26 +311,73 @@ class _DraggableSheetState extends State<DraggableSheet> {
 
                                     final reviews = asyncSnapshot.data!.items;
 
-                                    return Padding(
-                                      padding: const EdgeInsets.only(
-                                        bottom: 20,
-                                      ),
-                                      child: Column(
-                                        spacing: 20,
-                                        children: [
-                                          ...reviews.map(
-                                            (review) => UserReview(
-                                              review: Review(
-                                                id: review.id,
-                                                rating: review.rating,
-                                                user: review.user,
-                                                createdAt: review.createdAt,
-                                                comment: review.comment,
-                                              ),
+                                    if (reviews.isEmpty) {
+                                      return Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 20,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          spacing: 4,
+                                          children: [
+                                            SvgPicture.asset(
+                                              "assets/shrug_bottle_light.svg",
                                             ),
+                                            Text(
+                                              "Ten kaucjomat nie ma jeszcze żadnej opinii",
+                                              style: t.textTheme.titleMedium,
+                                            ),
+                                            Text(
+                                              "Bądź pierwszą osobą, która podzieli się swoją opinią i pomoże innym!",
+                                              style: t.textTheme.bodyMedium,
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }
+
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      spacing: 16,
+                                      children: [
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Divider(),
+                                            Text(
+                                              "Opinie",
+                                              style: t
+                                                  .textTheme
+                                                  .titleMediumEmphasized,
+                                            ),
+                                          ],
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 20,
                                           ),
-                                        ],
-                                      ),
+                                          child: Column(
+                                            spacing: 20,
+                                            children: [
+                                              ...reviews.map(
+                                                (review) => UserReview(
+                                                  review: Review(
+                                                    id: review.id,
+                                                    rating: review.rating,
+                                                    user: review.user,
+                                                    createdAt: review.createdAt,
+                                                    comment: review.comment,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                     );
                                   },
                                 ),

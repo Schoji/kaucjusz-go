@@ -1,14 +1,15 @@
+import 'package:kaucjusz_go/models/ranking.dart';
 import 'package:kaucjusz_go/models/reviews.dart';
 import 'package:kaucjusz_go/models/user_sync.dart';
 import 'package:kaucjusz_go/models/vending_machine.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:kaucjusz_go/models/vending_machine_details.dart';
+import 'package:kaucjusz_go/service/auth_service.dart';
 import 'package:latlong2/latlong.dart';
 
 class DatabaseService {
   final String databaseUrl = "http://100.100.185.12:8085/api";
-  final String token = "dev-piotr";
 
   static final _databaseService = DatabaseService._internal();
 
@@ -30,10 +31,7 @@ class DatabaseService {
       },
     );
 
-    final response = await http.get(
-      uri,
-      headers: {"Authorization": "Bearer $token", "Accept": "application/json"},
-    );
+    final response = await http.get(uri, headers: await _headers({}));
 
     if (response.statusCode != 200) {
       throw Exception("HTTP ${response.statusCode}: ${response.body}");
@@ -48,10 +46,7 @@ class DatabaseService {
   Future<VendingMachineDetails> getVendingMachine(String id) async {
     final uri = Uri.parse("$databaseUrl/vending-machines/$id");
 
-    final response = await http.get(
-      uri,
-      headers: {"Authorization": "Bearer $token", "Accept": "application/json"},
-    );
+    final response = await http.get(uri, headers: await _headers({}));
 
     if (response.statusCode != 200) {
       throw Exception("HTTP ${response.statusCode}: ${response.body}");
@@ -64,10 +59,7 @@ class DatabaseService {
   Future<Reviews> getReviews(String id) async {
     final uri = Uri.parse("$databaseUrl/vending-machines/$id/reviews");
 
-    final response = await http.get(
-      uri,
-      headers: {"Authorization": "Bearer $token", "Accept": "application/json"},
-    );
+    final response = await http.get(uri, headers: await _headers({}));
 
     if (response.statusCode != 200) {
       throw Exception("HTTP ${response.statusCode}: ${response.body}");
@@ -82,11 +74,7 @@ class DatabaseService {
 
     final response = await http.post(
       uri,
-      headers: {
-        "Authorization": "Bearer $token",
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-      },
+      headers: await _headers({"Content-Type": "application/json"}),
       body: jsonEncode({"nickname": nickname, "region": region}),
     );
 
@@ -96,5 +84,54 @@ class DatabaseService {
 
     final data = jsonDecode(response.body);
     return UserSync.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<void> addReview(
+    int rating,
+    String? comment,
+    String vendingMachineId,
+  ) async {
+    final uri = Uri.parse(
+      "$databaseUrl/vending-machines/$vendingMachineId/reviews",
+    );
+
+    final response = await http.post(
+      uri,
+      headers: await _headers({"Content-Type": "application/json"}),
+      body: jsonEncode({"rating": rating, "comment": comment}),
+    );
+
+    if (response.statusCode != 201) {
+      throw Exception("HTTP ${response.statusCode}: ${response.body}");
+    }
+  }
+
+  Future<Ranking> getRanking(RankType type) async {
+    final uri = Uri.parse("$databaseUrl/rankings/${type.name}");
+
+    final response = await http.get(uri, headers: await _headers({}));
+
+    if (response.statusCode != 200) {
+      throw Exception("HTTP ${response.statusCode}: ${response.body}");
+    }
+
+    final data = jsonDecode(response.body);
+    return Ranking.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<Map<String, String>> _headers(
+    Map<String, String> additionalHeaders,
+  ) async {
+    final token = await AuthService().currentUser?.getIdToken();
+
+    if (token == null) {
+      throw StateError("Brak zalogowanego użytkownika");
+    }
+
+    return {
+      "Authorization": "Bearer $token",
+      "Accept": "application/json",
+      ...additionalHeaders,
+    };
   }
 }

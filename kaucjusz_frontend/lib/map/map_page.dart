@@ -1,14 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:kaucjusz_go/login/login_page.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:kaucjusz_go/map/widgets/draggable_sheet.dart';
+import 'package:kaucjusz_go/map/widgets/user_location_dot.dart';
 import 'package:kaucjusz_go/models/reviews.dart';
 import 'package:kaucjusz_go/models/vending_machine.dart';
 import 'package:kaucjusz_go/models/vending_machine_details.dart';
 import 'package:kaucjusz_go/service/database_service.dart';
+import 'package:kaucjusz_go/service/geolocation_service.dart';
 import 'package:kaucjusz_go/service/recent_search_service.dart';
 import 'package:kaucjusz_go/settings/settings_page.dart';
+import 'package:kaucjusz_go/widgets/user_avatar.dart';
 
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -16,6 +21,7 @@ import 'package:url_launcher/url_launcher.dart';
 const maxSize = 0.92;
 const initialZoom = 14.0;
 const selectZoom = 16.0;
+const defaultCenter = LatLng(53.4285, 14.5528);
 
 class MapPage extends StatefulWidget {
   const MapPage({super.key, required this.onSheetVisibilityChanged});
@@ -44,6 +50,11 @@ class _MapPageState extends State<MapPage> {
 
   final MapController mapController = MapController();
 
+  LatLng? userPosition;
+  bool mapReady = false;
+
+  Timer? moveDebounce;
+
   void onSheetChanged() {
     if (!sheetController.isAttached) {
       return;
@@ -57,9 +68,59 @@ class _MapPageState extends State<MapPage> {
     }
   }
 
+  Future<List<VendingMachine>> loadNearby() async {
+    LatLng center = defaultCenter;
+    try {
+      final position = await GeolocationService().determinePosition();
+      center = LatLng(position.latitude, position.longitude);
+      if (!mounted) return [];
+      setState(() => userPosition = center);
+      if (mapReady) mapController.move(center, initialZoom);
+    } on LocationFailure catch (failure) {
+      if (!mounted) return [];
+      final message = switch (failure) {
+        LocationFailure.serviceDisabled =>
+          "Lokalizacja w telefonie jest wyłączona",
+        LocationFailure.denied =>
+          "Bez zgody na lokalizację pokazujemy Szczecin",
+        LocationFailure.deniedForever =>
+          "Zgoda na lokalizację jest zablokowana",
+      };
+
+      final SnackBarAction? action = switch (failure) {
+        LocationFailure.serviceDisabled => SnackBarAction(
+          label: "Włącz",
+          onPressed: () => Geolocator.openLocationSettings(),
+        ),
+        LocationFailure.deniedForever => SnackBarAction(
+          label: "Ustawienia",
+          onPressed: () => Geolocator.openAppSettings(),
+        ),
+        LocationFailure.denied => null,
+      };
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message), action: action));
+    } catch (error) {
+      debugPrint(error.toString());
+    }
+    return await db.getVendingMachines(center, 10000);
+  }
+
+  Future<void> loadAround(LatLng center) async {
+    try {
+      final machines = await db.getVendingMachines(center, 10000);
+      if (!mounted) return;
+      setState(() => _vendingMachines = machines);
+    } catch (error) {
+      debugPrint(error.toString());
+    }
+  }
+
   Future<void> selectMachine(VendingMachine machine) async {
-    if (selectedMachine != machine) {
-      await sheetController.animateTo(  
+    if (selectedMachine?.id != machine.id) {
+      await sheetController.animateTo(
         0.0,
         duration: Duration(milliseconds: 250),
         curve: Curves.easeInOut,
@@ -97,9 +158,9 @@ class _MapPageState extends State<MapPage> {
   @override
   void initState() {
     super.initState();
-    _vendingMachineFuture = db
-        .getVendingMachines(LatLng(53.4285, 14.5528), 10000)
-        .then((value) => _vendingMachines = value);
+    _vendingMachineFuture = loadNearby().then(
+      (value) => _vendingMachines = value,
+    );
     sheetController.addListener(onSheetChanged);
   }
 
@@ -108,6 +169,7 @@ class _MapPageState extends State<MapPage> {
     sheetController.removeListener(onSheetChanged);
     sheetController.dispose();
     scrollController.dispose();
+    moveDebounce?.cancel();
     super.dispose();
   }
 
@@ -119,7 +181,21 @@ class _MapPageState extends State<MapPage> {
         FlutterMap(
           mapController: mapController,
           options: MapOptions(
-            initialCenter: LatLng(53.4285, 14.5528),
+            onMapReady: () {
+              mapReady = true;
+              final position = userPosition;
+              if (position != null) mapController.move(position, initialZoom);
+            },
+            onPositionChanged: (camera, hasGesture) {
+              if (!hasGesture) return;
+
+              moveDebounce?.cancel();
+              moveDebounce = Timer(
+                const Duration(milliseconds: 500),
+                () => loadAround(camera.center),
+              );
+            },
+            initialCenter: defaultCenter,
             initialZoom: initialZoom,
           ),
           children: [
@@ -137,11 +213,9 @@ class _MapPageState extends State<MapPage> {
                 }
 
                 if (asyncSnapshot.hasData) {
-                  final vendingMachines = asyncSnapshot.data ?? [];
-
                   return MarkerLayer(
                     markers: [
-                      ...vendingMachines.map(
+                      ..._vendingMachines.map(
                         (machine) => Marker(
                           height: 64,
                           width: 64,
@@ -150,7 +224,9 @@ class _MapPageState extends State<MapPage> {
                           child: GestureDetector(
                             onTap: () async => await selectMachine(machine),
                             child: AnimatedScale(
-                              scale: selectedMachine == machine ? 1.3 : 1.0,
+                              scale: selectedMachine?.id == machine.id
+                                  ? 1.3
+                                  : 1.0,
                               duration: Duration(milliseconds: 150),
                               curve: Curves.easeOutBack,
                               child: SvgPicture.asset(
@@ -178,6 +254,17 @@ class _MapPageState extends State<MapPage> {
                 // Also add images...
               ],
             ),
+            if (userPosition != null)
+              MarkerLayer(
+                markers: [
+                  Marker(
+                    point: userPosition!,
+                    width: 20,
+                    height: 20,
+                    child: const UserLocationDot(),
+                  ),
+                ],
+              ),
           ],
         ),
         SafeArea(
@@ -198,12 +285,7 @@ class _MapPageState extends State<MapPage> {
                       builder: (context) => const SettingsPage(),
                     ),
                   ),
-                  child: CircleAvatar(
-                    radius: 16,
-                    backgroundColor: t.colorScheme.primary,
-                    foregroundColor: t.colorScheme.onPrimary,
-                    child: Text("A"),
-                  ),
+                  child: UserAvatar(),
                 ),
               ],
               barLeading: SizedBox.shrink(),
@@ -294,21 +376,19 @@ class _MapPageState extends State<MapPage> {
             ),
           ),
         ),
-        Align(
-          alignment: AlignmentGeometry.centerRight,
-          child: FloatingActionButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (context) => const LoginPage()),
-            ),
-            child: Icon(Icons.login),
-          ),
-        ),
         DraggableSheet(
           vendingMachine: selectedMachine,
           detailsFuture: _detailsFuture,
           sheetController: sheetController,
           reviewsFuture: _reviewsFuture,
+          onReviewAdded: () {
+            final machine = selectedMachine;
+            if (machine == null) return;
+            setState(() {
+              _detailsFuture = db.getVendingMachine(machine.id);
+              _reviewsFuture = db.getReviews(machine.id);
+            });
+          },
           onPeekSizeChanged: (value) async {
             setState(() {
               peekSize = value;
@@ -321,6 +401,20 @@ class _MapPageState extends State<MapPage> {
               );
             }
           },
+        ),
+        SafeArea(
+          child: Align(
+            alignment: .centerRight,
+            child: FilledButton.icon(
+              onPressed: () {
+                mapController.move(
+                  mapController.camera.center,
+                  mapController.camera.zoom - 1,
+                );
+              },
+              label: Icon(Icons.zoom_out),
+            ),
+          ),
         ),
       ],
     );

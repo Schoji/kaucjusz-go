@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kaucjusz_go/widgets/green_badge.dart';
 import 'package:kaucjusz_go/widgets/theme_extensions.dart';
+import 'package:kaucjusz_go/widgets/user_avatar.dart';
 
 class RankRow extends StatelessWidget {
   const RankRow({
@@ -46,7 +47,9 @@ class RankRow extends StatelessWidget {
                       color: t.colorScheme.onSecondary,
                     ),
             ),
-            CircleAvatar(radius: 21, child: Icon(Icons.person)),
+            isUser
+                ? UserAvatar(radius: 21)
+                : CircleAvatar(radius: 21, child: Icon(Icons.person)),
             Expanded(
               child: Text(
                 username,
