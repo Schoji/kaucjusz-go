@@ -8,6 +8,9 @@ import 'package:kaucjusz_go/models/vending_machine.dart';
 import 'package:kaucjusz_go/models/vending_machine_details.dart';
 import 'package:kaucjusz_go/widgets/theme_extensions.dart';
 import 'package:kaucjusz_go/map/widgets/drag_handle.dart';
+import 'dart:io';
+
+import 'package:url_launcher/url_launcher.dart';
 
 const double handleHeight = 48;
 
@@ -217,7 +220,42 @@ class _DraggableSheetState extends State<DraggableSheet> {
                                         spacing: 10,
                                         children: [
                                           FilledButton.icon(
-                                            onPressed: () {},
+                                            onPressed: () async {
+                                              Uri uri;
+                                              if (Platform.isIOS) {
+                                                uri = Uri.parse(
+                                                  "https://maps.apple.com/?daddr=${machine.latitude},${machine.longitude}",
+                                                );
+                                              } else {
+                                                uri = Uri.parse(
+                                                  "https://www.google.com/maps/dir/?api=1&destination=${machine.latitude},${machine.longitude}",
+                                                );
+                                              }
+
+                                              try {
+                                                final opened = await launchUrl(
+                                                  uri,
+                                                  mode: .externalApplication,
+                                                );
+                                                if (!opened) {
+                                                  throw Exception(
+                                                    "Nie można otworzyć aplikacji map",
+                                                  );
+                                                }
+                                              } catch (error) {
+                                                if (!context.mounted) return;
+                                                ScaffoldMessenger.of(
+                                                  context,
+                                                ).showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      "Nie udało się nawigować do Kaucjomatu",
+                                                    ),
+                                                  ),
+                                                );
+                                                debugPrint(error.toString());
+                                              }
+                                            },
                                             icon: Icon(Icons.navigation),
                                             label: Text("Nawiguj"),
                                             style: FilledButton.styleFrom(
