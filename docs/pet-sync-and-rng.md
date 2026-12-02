@@ -100,12 +100,12 @@ Lista `actions` (min. 1, maks. 50 elementów), w kolejności chronologicznej (FI
 
 **Powody odrzucenia (`PetSyncRejectionReason`):**
 
-| Kod | Kiedy występuje |
-| :--- | :--- |
-| `SEQUENCE_MISMATCH` | `expectedSeq != pet.actionSeq` lub wcześniejsza akcja w tej samej paczce została odrzucona. |
-| `INVALID_TIMESTAMP` | `clientTimestamp` jest starszy niż `pet.lastInteractionAt`, starszy niż `serverNow - maxOfflineHours` (48h) lub wybiegający w przyszłość o więcej niż `maxFutureDriftSeconds` (+120s). |
-| `PET_ALREADY_FULL` | W chwili `clientTimestamp` (po naliczeniu decayu) `currentHunger >= 100`. |
-| `INSUFFICIENT_POINTS` | Saldo `user.currentPoints` jest mniejsze niż `feedCostPoints`. |
+| Kod                   | Kiedy występuje                                                                                                                                                                        |
+| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SEQUENCE_MISMATCH`   | `expectedSeq != pet.actionSeq` lub wcześniejsza akcja w tej samej paczce została odrzucona.                                                                                            |
+| `INVALID_TIMESTAMP`   | `clientTimestamp` jest starszy niż `pet.lastInteractionAt`, starszy niż `serverNow - maxOfflineHours` (48h) lub wybiegający w przyszłość o więcej niż `maxFutureDriftSeconds` (+120s). |
+| `PET_ALREADY_FULL`    | W chwili `clientTimestamp` (po naliczeniu decayu) `currentHunger >= 100`.                                                                                                              |
+| `INSUFFICIENT_POINTS` | Saldo `user.currentPoints` jest mniejsze niż `feedCostPoints`.                                                                                                                         |
 
 ---
 
@@ -182,8 +182,8 @@ Każdy pet przy utworzeniu otrzymuje niezmienny, losowy `rngSeed` (32 losowe baj
    ```text
    percentDelta = (unsigned % (2 * variance + 1)) - variance
    ```
-   *(dla `variance = 10` daje wartości całkowite od `-10` do `+10`; dla `variance = 0` zwraca `0`).*
-5. Oblicz końcowy zysk w **czystej arytmetyce całkowitoliczbowej** (zaokrąglenie *half-up*, bez `float`/`double`):
+   _(dla `variance = 10` daje wartości całkowite od `-10` do `+10`; dla `variance = 0` zwraca `0`)._
+5. Oblicz końcowy zysk w **czystej arytmetyce całkowitoliczbowej** (zaokrąglenie _half-up_, bez `float`/`double`):
    ```text
    finalGain = (baseGain * (100 + percentDelta) + 50) / 100
    ```
@@ -199,7 +199,7 @@ Pole `experience` przechowuje XP zdobyte **na bieżącym poziomie** (nie skumulo
    ```text
    requiredXp(level) = baseXpToLevelUp + (level - 1) * xpStepPerLevel
    ```
-   *(domyślnie: poziom 1 → `100`, poziom 2 → `150`, poziom 3 → `200` itd.).*
+   _(domyślnie: poziom 1 → `100`, poziom 2 → `150`, poziom 3 → `200` itd.)._
 2. Dodanie `xpGain`:
    - `xp = currentExperience + xpGain`
    - W pętli `while (xp >= requiredXp(level))`: odejmij `requiredXp(level)` od `xp` i zwiększ `level` o `1`. Pętla obsługuje wielokrotny awans przy pojedynczej akcji.
@@ -210,24 +210,24 @@ Pole `experience` przechowuje XP zdobyte **na bieżącym poziomie** (nie skumulo
 
 Wszystkie parametry są konfigurowalne w `application.yml` (`PetProperties`) i przekazywane klientowi w polu `config` odpowiedzi `GET /api/pet` oraz `POST /api/pet/sync`:
 
-| Parametr | Domyślna wartość | Opis |
-| :--- | :---: | :--- |
-| `gracePeriodMinutes` | `30` | Czas po interakcji bez spadku statystyk (min) |
-| `tickMinutes` | `15` | Interwał jednego ticku decayu po karencji (min) |
-| `hungerDecayPerTick` | `1` | Spadek głodu na jeden tick |
-| `moodDecayEveryNTicks` | `2` | Co ile ticków spada humor (gdy pet nie jest głodny) |
-| `hungryMoodThreshold` | `30` | Próg głodu poniżej którego humor spada co każdy tick i pet ma stan `HUNGRY` |
-| `maxDecayTicks` | `500` | Maksymalna liczba ticków liczona w jednej symulacji |
-| `feedCostPoints` | `20` | Koszt jednego karmienia w punktach |
-| `feedBaseHungerGain` | `25` | Bazowy przyrost głodu (przed wariancją RNG) |
-| `feedBaseMoodGain` | `10` | Bazowy przyrost humoru (przed wariancją RNG) |
-| `feedBaseXpGain` | `20` | Bazowy przyrost XP (przed wariancją RNG) |
-| `rngVariancePercent` | `10` | Zakres wariancji RNG (`±%`) |
-| `baseXpToLevelUp` | `100` | XP wymagane do awansu z poziomu 1 na 2 |
-| `xpStepPerLevel` | `50` | Przyrost progu XP na każdy kolejny poziom |
-| `maxOfflineHours` | `48` | Maksymalny wiek akcji offline akceptowany przez serwer (h) |
-| `maxFutureDriftSeconds` | `120` | Tolerancja rozjazdu zegara klienta do przodu (s) |
-| `maxSyncBatchSize` | `50` | Maksymalna liczba akcji w jednej paczce sync |
+| Parametr                | Domyślna wartość | Opis                                                                        |
+| :---------------------- | :--------------: | :-------------------------------------------------------------------------- |
+| `gracePeriodMinutes`    |       `30`       | Czas po interakcji bez spadku statystyk (min)                               |
+| `tickMinutes`           |       `15`       | Interwał jednego ticku decayu po karencji (min)                             |
+| `hungerDecayPerTick`    |       `1`        | Spadek głodu na jeden tick                                                  |
+| `moodDecayEveryNTicks`  |       `2`        | Co ile ticków spada humor (gdy pet nie jest głodny)                         |
+| `hungryMoodThreshold`   |       `30`       | Próg głodu poniżej którego humor spada co każdy tick i pet ma stan `HUNGRY` |
+| `maxDecayTicks`         |      `500`       | Maksymalna liczba ticków liczona w jednej symulacji                         |
+| `feedCostPoints`        |       `20`       | Koszt jednego karmienia w punktach                                          |
+| `feedBaseHungerGain`    |       `25`       | Bazowy przyrost głodu (przed wariancją RNG)                                 |
+| `feedBaseMoodGain`      |       `10`       | Bazowy przyrost humoru (przed wariancją RNG)                                |
+| `feedBaseXpGain`        |       `20`       | Bazowy przyrost XP (przed wariancją RNG)                                    |
+| `rngVariancePercent`    |       `10`       | Zakres wariancji RNG (`±%`)                                                 |
+| `baseXpToLevelUp`       |      `100`       | XP wymagane do awansu z poziomu 1 na 2                                      |
+| `xpStepPerLevel`        |       `50`       | Przyrost progu XP na każdy kolejny poziom                                   |
+| `maxOfflineHours`       |       `48`       | Maksymalny wiek akcji offline akceptowany przez serwer (h)                  |
+| `maxFutureDriftSeconds` |      `120`       | Tolerancja rozjazdu zegara klienta do przodu (s)                            |
+| `maxSyncBatchSize`      |       `50`       | Maksymalna liczba akcji w jednej paczce sync                                |
 
 ---
 
@@ -243,3 +243,46 @@ Wszystkie parametry są konfigurowalne w `application.yml` (`PetProperties`) i p
    - Usuń z lokalnej kolejki wszystkie ID z `appliedOperationIds` oraz `rejectedOperations`.
    - Nadpisz lokalny stan peta i saldo punktów obiektami `pet` i `balance` z odpowiedzi serwera.
    - Jeśli żądanie nie dotarło (timeout / brak sieci) — **nie usuwaj akcji z kolejki** i ponów je z tymi samymi `operationId` (idempotencja po stronie serwera gwarantuje brak podwójnego pobrania punktów).
+
+## 7. Licznik sekwencji (`actionSeq`) — rola, działanie i uzasadnienie
+
+Pole `actionSeq` (kolumna `pets.action_seq`, typ `BIGINT` / `Long`) to monotoniczny licznik kolejnych udanych akcji wykonanych na pecie (`0, 1, 2, 3…`). Pełni jednocześnie funkcję **numeru wersji stanu peta** oraz **numeru kolejnego rzutu kością** dla deterministycznego RNG.
+
+### 7.1. Trzy role `actionSeq`
+
+1. **Zmienność i powtarzalność losowań RNG:**
+   - Każda kolejna akcja generuje inny wynik wariancji `±10%`, ponieważ `actionSeq` stanowi część wejścia do skrótu `SHA-256` (`<rngSeed>:<actionSeq>:<statName>`).
+   - Ponieważ klient offline i backend podczas synchronizacji operują na tym samym `rngSeed` oraz tym samym numerze `actionSeq`, oba środowiska wyliczają identyczne przyrosty statystyk.
+2. **Kontrola wersji i wykrywanie konfliktów (_Optimistic Concurrency_):**
+   - W każdej akcji klient przesyła `expectedSeq` — deklarację wersji stanu, na jakiej akcja została wykonana.
+   - Jeśli w międzyczasie stan peta został zmieniony z innego urządzenia (np. na serwerze `actionSeq` wzrosło z `3` do `4`), opóźnione żądanie z `expectedSeq = 3` zostaje odrzucone z kodem `SEQUENCE_MISMATCH`, a klient nadpisuje swój przestarzały stan odpowiedzią serwera.
+3. **Gwarancja kolejności i spójności paczki offline (FIFO):**
+   - Kolejne akcje w paczce muszą mieć następujące po sobie numery (`N, N+1, N+2…`), co gwarantuje, że żadna operacja po drodze nie wypadła ani nie zmieniła kolejności.
+   - Przy błędzie w środku paczki (np. `INSUFFICIENT_POINTS` dla `N+1`) licznik `pet.actionSeq` zatrzymuje się na `N+1`, dzięki czemu kolejne akcje (`N+2…`) automatycznie otrzymują `SEQUENCE_MISMATCH` i nie wykonują się na niespójnym stanie.
+
+### 7.2. Jak działa w cyklu życia akcji
+
+1. Przy pobraniu stanu (`GET /api/pet`) klient otrzymuje aktualne `actionSeq` (np. `3`).
+2. Przy kliknięciu „Nakarm” (online lub offline) klient używa `seq = 3` do wyliczenia RNG, wpisuje `expectedSeq = 3` do kolejki i lokalnie podbija swój licznik na `4`.
+3. Podczas `POST /api/pet/sync` backend (pod pesymistyczną blokadą `User → Pet`) sprawdza `expectedSeq == pet.actionSeq`:
+   - **zgodność:** wykonuje akcję z użyciem `seq = 3` i **sam** inkrementuje `pet.actionSeq` do `4` w bazie;
+   - **niezgodność:** odrzuca akcję jako `SEQUENCE_MISMATCH` i zwraca aktualny stan serwera.
+4. Klient nigdy nie nadpisuje wartości `actionSeq` na serwerze — wyłącznym właścicielem licznika jest backend.
+
+### 7.3. Dlaczego zastosowano taki projekt?
+
+| Pytanie projektowe                                                     | Uzasadnienie                                                                                                                                                                                                                                                           |
+| :--------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dlaczego `actionSeq`, a nie sam `rngSeed`?**                         | Hashowanie samego `rngSeed` dawałoby za każdym razem identyczny wynik — gracz przy każdym karmieniu dostawałby zawsze to samo XP.                                                                                                                                      |
+| **Dlaczego nie `operationId` (UUID) jako wejście do RNG?**             | `operationId` generuje klient. Gdyby RNG zależało od UUID, atakujący mógłby lokalnie wygenerować setki UUID i wysyłać wyłącznie te dające `+10%` (_RNG mining_). `actionSeq` jest narzucone przez serwer i nie da się go wybierać ani przeskoczyć.                     |
+| **Dlaczego nie `clientTimestamp` jako wejście do RNG?**                | Analogicznie: atakujący mógłby przesuwać `clientTimestamp` o kilka sekund w oknie tolerancji, aby trafiać maksymalny bonus `+10%`.                                                                                                                                     |
+| **Po co jednocześnie `operationId` i `actionSeq`?**                    | Rozwiązują rozłączne problemy: **`operationId`** zapewnia idempotencję na warstwie sieci (ponowienie tego samego requestu po zerwanym połączeniu nie odejmie punktów drugi raz), natomiast **`actionSeq`** pilnuje spójności wersji, kolejności FIFO i uczciwości RNG. |
+| **Dlaczego licznik rośnie w nieskończoność i nigdy się nie resetuje?** | Reset do `0` powtarzałby stare wyniki RNG i mógłby przepuścić opóźnione akcje ze starej kolejki. Typ `BIGINT` (`Long`) mieści ponad `9 × 10¹⁸` operacji, więc praktycznie nie może się przepełnić.                                                                     |
+
+### 7.4. Ochrona przed powtórzeniem `actionSeq`
+
+Próba ponownego użycia tego samego numeru sekwencji jest blokowana w każdym scenariuszu:
+
+- **Stare `expectedSeq` w kolejnym żądaniu:** `pet.actionSeq` zostało już zwiększone na serwerze → `SEQUENCE_MISMATCH`.
+- **Dwie akcje z tym samym `expectedSeq` w jednej paczce:** z tym samym `operationId` druga jest pomijana jako idempotentny duplikat (`seenInBatch`); z różnymi `operationId` pierwsza podbija `pet.actionSeq`, więc druga odpada jako `SEQUENCE_MISMATCH`.
+- **Równoległe żądania z tym samym `expectedSeq`:** pesymistyczny lock (`PESSIMISTIC_WRITE`) szereguje transakcje — pierwsze żądanie podbija `pet.actionSeq`, drugie po zwolnieniu blokady otrzymuje `SEQUENCE_MISMATCH`.
