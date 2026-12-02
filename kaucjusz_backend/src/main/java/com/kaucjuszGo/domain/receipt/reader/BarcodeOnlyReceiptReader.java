@@ -1,6 +1,8 @@
 package com.kaucjuszGo.domain.receipt.reader;
 
+import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -31,7 +33,10 @@ import com.google.zxing.common.HybridBinarizer;
 public class BarcodeOnlyReceiptReader implements ReceiptReader {
 
     private static final Logger log = LoggerFactory.getLogger(BarcodeOnlyReceiptReader.class);
-    private static final int[] ROTATION_ANGLES = {0, 90, 180, 270};
+    private static final int MIN_VOUCHER_BARCODE_LENGTH = 16;
+    private static final int[] ROTATION_ANGLES = {
+            0, -5, 5, -10, 10, -15, 15, -20, 20, -25, 25, -30, 30, -35, 35, 90, 180, 270
+    };
 
     private final Map<DecodeHintType, Object> decodeHints;
 
@@ -42,9 +47,7 @@ public class BarcodeOnlyReceiptReader implements ReceiptReader {
                 BarcodeFormat.CODE_128,
                 BarcodeFormat.ITF,
                 BarcodeFormat.EAN_13,
-                BarcodeFormat.EAN_8,
-                BarcodeFormat.CODE_39,
-                BarcodeFormat.CODABAR
+                BarcodeFormat.CODE_39
         ));
         this.decodeHints = Map.copyOf(hints);
     }
@@ -68,6 +71,8 @@ public class BarcodeOnlyReceiptReader implements ReceiptReader {
             return new RawReceiptExtraction(null, null);
         }
 
+        RawReceiptExtraction shortFallback = null;
+
         for (int angle : ROTATION_ANGLES) {
             BufferedImage candidate = (angle == 0) ? originalImage : rotateImage(originalImage, angle);
             Optional<Result> decoded = tryDecodeBarcode(candidate);
@@ -77,12 +82,23 @@ public class BarcodeOnlyReceiptReader implements ReceiptReader {
                 String format = result.getBarcodeFormat() != null
                         ? result.getBarcodeFormat().name()
                         : "UNKNOWN";
-                log.debug("Decoded barcode [format={}, rotation={}]: {}", format, angle, normalized);
-                return new RawReceiptExtraction(normalized, format);
+                if (normalized != null && normalized.length() >= MIN_VOUCHER_BARCODE_LENGTH) {
+                    log.debug("Decoded barcode [format={}, rotation={}]: {}", format, angle, normalized);
+                    return new RawReceiptExtraction(normalized, format);
+                }
+                if (shortFallback == null && normalized != null && !normalized.isEmpty()) {
+                    shortFallback = new RawReceiptExtraction(normalized, format);
+                }
             }
         }
 
-        log.info("No barcode found in receipt image at 0/90/180/270 degrees");
+        if (shortFallback != null) {
+            log.debug("Falling back to short barcode [format={}]: {}",
+                    shortFallback.barcodeFormat(), shortFallback.rawBarcode());
+            return shortFallback;
+        }
+
+        log.info("No barcode found in receipt image across tested rotation angles");
         return new RawReceiptExtraction(null, null);
     }
 
@@ -129,6 +145,12 @@ public class BarcodeOnlyReceiptReader implements ReceiptReader {
         BufferedImage rotated = new BufferedImage(newWidth, newHeight, imageType);
         Graphics2D g2d = rotated.createGraphics();
         try {
+            g2d.setColor(Color.WHITE);
+            g2d.fillRect(0, 0, newWidth, newHeight);
+            g2d.setRenderingHint(
+                    RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BILINEAR
+            );
             AffineTransform at = new AffineTransform();
             at.translate((newWidth - src.getWidth()) / 2.0, (newHeight - src.getHeight()) / 2.0);
             at.rotate(radians, src.getWidth() / 2.0, src.getHeight() / 2.0);

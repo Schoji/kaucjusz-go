@@ -23,6 +23,7 @@ import com.kaucjuszGo.domain.receipt.hash.ReceiptHasher;
 import com.kaucjuszGo.domain.receipt.parser.BiedronkaReceiptParser;
 import com.kaucjuszGo.domain.receipt.parser.DinoStokrotkaReceiptParser;
 import com.kaucjuszGo.domain.receipt.parser.FallbackReceiptParser;
+import com.kaucjuszGo.domain.receipt.parser.LewiatanReceiptParser;
 import com.kaucjuszGo.domain.receipt.parser.LidlReceiptParser;
 import com.kaucjuszGo.domain.receipt.reader.BarcodeOnlyReceiptReader;
 
@@ -34,6 +35,7 @@ class ReceiptAiAnalyzerTest {
                     new LidlReceiptParser(),
                     new BiedronkaReceiptParser(),
                     new DinoStokrotkaReceiptParser(),
+                    new LewiatanReceiptParser(),
                     new FallbackReceiptParser()
             ),
             new ReceiptHasher()
@@ -63,6 +65,18 @@ class ReceiptAiAnalyzerTest {
         assertEquals(RetailOperator.BIEDRONKA, result.parsedReceipt().operator());
         assertEquals(ReceiptScanStatus.ZAAKCEPTOWANY, result.parsedReceipt().status());
         assertEquals(3850, result.parsedReceipt().depositAmountGrosze());
+        assertNotNull(result.hashes().barcodeHash());
+    }
+
+    @Test
+    void shouldAnalyzeLewiatanReceiptImageEndToEnd() throws Exception {
+        byte[] png = generateBarcodePng("34112057802610090758931509");
+
+        var result = analyzer.analyze(new ByteArrayInputStream(png));
+
+        assertEquals(RetailOperator.LEWIATAN, result.parsedReceipt().operator());
+        assertEquals(ReceiptScanStatus.ZAAKCEPTOWANY, result.parsedReceipt().status());
+        assertEquals(3150, result.parsedReceipt().depositAmountGrosze());
         assertNotNull(result.hashes().barcodeHash());
     }
 
