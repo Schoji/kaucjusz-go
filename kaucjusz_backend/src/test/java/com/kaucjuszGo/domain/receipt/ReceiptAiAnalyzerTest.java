@@ -1,8 +1,10 @@
 package com.kaucjuszGo.domain.receipt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -23,42 +25,79 @@ import com.kaucjuszGo.domain.receipt.hash.ReceiptHasher;
 import com.kaucjuszGo.domain.receipt.parser.BiedronkaReceiptParser;
 import com.kaucjuszGo.domain.receipt.parser.DinoStokrotkaReceiptParser;
 import com.kaucjuszGo.domain.receipt.parser.FallbackReceiptParser;
+import com.kaucjuszGo.domain.receipt.parser.LewiatanReceiptParser;
 import com.kaucjuszGo.domain.receipt.parser.LidlReceiptParser;
 import com.kaucjuszGo.domain.receipt.reader.BarcodeOnlyReceiptReader;
+import com.kaucjuszGo.domain.receipt.rule.AmountStepRule;
+import com.kaucjuszGo.domain.receipt.rule.HighAmountRule;
 
 class ReceiptAiAnalyzerTest {
 
-    private final ReceiptAiAnalyzer analyzer = new ReceiptAiAnalyzer(
-            new BarcodeOnlyReceiptReader(),
-            List.of(
-                    new LidlReceiptParser(),
-                    new BiedronkaReceiptParser(),
-                    new DinoStokrotkaReceiptParser(),
-                    new FallbackReceiptParser()
-            ),
-            new ReceiptHasher()
-    );
+    private ReceiptAiAnalyzer createAnalyzer(boolean shadowMode) {
+        ReceiptScannerProperties properties = new ReceiptScannerProperties();
+        properties.setShadowMode(shadowMode);
+        return new ReceiptAiAnalyzer(
+                new BarcodeOnlyReceiptReader(),
+                List.of(
+                        new LidlReceiptParser(),
+                        new BiedronkaReceiptParser(),
+                        new DinoStokrotkaReceiptParser(),
+                        new LewiatanReceiptParser(),
+                        new FallbackReceiptParser()
+                ),
+                List.of(
+                        new HighAmountRule(properties),
+                        new AmountStepRule(properties)
+                ),
+                new ReceiptHasher(),
+                properties
+        );
+    }
 
     @Test
     void shouldAnalyzeLidlReceiptImageEndToEnd() throws Exception {
-        byte[] png = generateBarcodePng("201000702189501691150423");
+        byte[] png = generateBarcodePng("201005802016501240264859");
 
-        var result = analyzer.analyze(new ByteArrayInputStream(png));
+        var result = createAnalyzer(false).analyze(new ByteArrayInputStream(png));
 
         assertEquals(RetailOperator.LIDL, result.parsedReceipt().operator());
         assertEquals(ReceiptScanStatus.ZAAKCEPTOWANY, result.parsedReceipt().status());
-        assertEquals(18950, result.parsedReceipt().depositAmountGrosze());
-        assertEquals(70, result.parsedReceipt().nonDepositAmountGrosze());
-        assertEquals(19020, result.parsedReceipt().totalAmountGrosze());
+        assertEquals(1650, result.parsedReceipt().depositAmountGrosze());
+        assertEquals(580, result.parsedReceipt().nonDepositAmountGrosze());
+        assertEquals(2230, result.parsedReceipt().totalAmountGrosze());
         assertNotNull(result.hashes().barcodeHash());
         assertNotNull(result.hashes().receiptFingerprintHash());
+        assertTrue(result.ruleResults().stream().allMatch(r -> r.passed()));
+    }
+
+    @Test
+    void shouldDemoteHighAmountLidlReceiptToVerificationWhenShadowModeIsOff() throws Exception {
+        byte[] png = generateBarcodePng("201000702189501691150423");
+
+        var result = createAnalyzer(false).analyze(new ByteArrayInputStream(png));
+
+        assertEquals(RetailOperator.LIDL, result.parsedReceipt().operator());
+        assertEquals(ReceiptScanStatus.DO_WERYFIKACJI, result.parsedReceipt().status());
+        assertEquals(19020, result.parsedReceipt().totalAmountGrosze());
+        assertFalse(result.ruleResults().stream().allMatch(r -> r.passed()));
+    }
+
+    @Test
+    void shouldKeepAcceptedStatusInShadowModeEvenWhenRuleFlags() throws Exception {
+        byte[] png = generateBarcodePng("201000702189501691150423");
+
+        var result = createAnalyzer(true).analyze(new ByteArrayInputStream(png));
+
+        assertEquals(RetailOperator.LIDL, result.parsedReceipt().operator());
+        assertEquals(ReceiptScanStatus.ZAAKCEPTOWANY, result.parsedReceipt().status());
+        assertTrue(result.ruleResults().stream().anyMatch(r -> !r.passed()));
     }
 
     @Test
     void shouldAnalyzeBiedronkaReceiptImageEndToEnd() throws Exception {
         byte[] png = generateBarcodePng("9866090138461179239714703859");
 
-        var result = analyzer.analyze(new ByteArrayInputStream(png));
+        var result = createAnalyzer(false).analyze(new ByteArrayInputStream(png));
 
         assertEquals(RetailOperator.BIEDRONKA, result.parsedReceipt().operator());
         assertEquals(ReceiptScanStatus.ZAAKCEPTOWANY, result.parsedReceipt().status());
@@ -67,10 +106,22 @@ class ReceiptAiAnalyzerTest {
     }
 
     @Test
+    void shouldAnalyzeLewiatanReceiptImageEndToEnd() throws Exception {
+        byte[] png = generateBarcodePng("34112057802610090758931509");
+
+        var result = createAnalyzer(false).analyze(new ByteArrayInputStream(png));
+
+        assertEquals(RetailOperator.LEWIATAN, result.parsedReceipt().operator());
+        assertEquals(ReceiptScanStatus.ZAAKCEPTOWANY, result.parsedReceipt().status());
+        assertEquals(3150, result.parsedReceipt().depositAmountGrosze());
+        assertNotNull(result.hashes().barcodeHash());
+    }
+
+    @Test
     void shouldAnalyzeKauflandReceiptImageAsFallbackForVerification() throws Exception {
         byte[] png = generateBarcodePng("9670484904184040068001027286");
 
-        var result = analyzer.analyze(new ByteArrayInputStream(png));
+        var result = createAnalyzer(false).analyze(new ByteArrayInputStream(png));
 
         assertEquals(RetailOperator.KAUFLAND, result.parsedReceipt().operator());
         assertEquals(ReceiptScanStatus.DO_WERYFIKACJI, result.parsedReceipt().status());
@@ -90,7 +141,7 @@ class ReceiptAiAnalyzerTest {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ImageIO.write(blank, "png", out);
 
-        var result = analyzer.analyze(new ByteArrayInputStream(out.toByteArray()));
+        var result = createAnalyzer(false).analyze(new ByteArrayInputStream(out.toByteArray()));
 
         assertEquals(RetailOperator.UNKNOWN, result.parsedReceipt().operator());
         assertEquals(ReceiptScanStatus.DO_WERYFIKACJI, result.parsedReceipt().status());

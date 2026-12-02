@@ -49,6 +49,17 @@ class BarcodeOnlyReceiptReaderTest {
     }
 
     @Test
+    void shouldDecodeTiltedBarcodeAtIntermediateAngles() throws Exception {
+        String code = "9809770124479129355601150360";
+
+        RawReceiptExtraction tilted15 = reader.extract(new ByteArrayInputStream(generateBarcodePng(code, 15)));
+        RawReceiptExtraction tiltedMinus25 = reader.extract(new ByteArrayInputStream(generateBarcodePng(code, -25)));
+
+        assertEquals(code, tilted15.rawBarcode());
+        assertEquals(code, tiltedMinus25.rawBarcode());
+    }
+
+    @Test
     void shouldReturnEmptyExtractionForBlankImage() throws Exception {
         BufferedImage blank = new BufferedImage(300, 150, BufferedImage.TYPE_INT_RGB);
         Graphics2D g2d = blank.createGraphics();
