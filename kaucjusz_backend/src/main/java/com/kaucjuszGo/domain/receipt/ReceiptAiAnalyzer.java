@@ -3,6 +3,8 @@ package com.kaucjuszGo.domain.receipt;
 import java.io.InputStream;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.kaucjuszGo.domain.receipt.hash.ReceiptHasher;
@@ -11,29 +13,43 @@ import com.kaucjuszGo.domain.receipt.parser.ParsedReceipt;
 import com.kaucjuszGo.domain.receipt.parser.ReceiptParser;
 import com.kaucjuszGo.domain.receipt.reader.RawReceiptExtraction;
 import com.kaucjuszGo.domain.receipt.reader.ReceiptReader;
+import com.kaucjuszGo.domain.receipt.rule.ReceiptRule;
+import com.kaucjuszGo.domain.receipt.rule.ReceiptRuleResult;
 
 @Service
 public class ReceiptAiAnalyzer {
 
+    private static final Logger log = LoggerFactory.getLogger(ReceiptAiAnalyzer.class);
+
     private final ReceiptReader receiptReader;
     private final List<ReceiptParser> receiptParsers;
+    private final List<ReceiptRule> receiptRules;
     private final ReceiptHasher receiptHasher;
+    private final ReceiptScannerProperties properties;
 
     public ReceiptAiAnalyzer(
             ReceiptReader receiptReader,
             List<ReceiptParser> receiptParsers,
-            ReceiptHasher receiptHasher
+            List<ReceiptRule> receiptRules,
+            ReceiptHasher receiptHasher,
+            ReceiptScannerProperties properties
     ) {
         this.receiptReader = receiptReader;
         this.receiptParsers = receiptParsers;
+        this.receiptRules = receiptRules;
         this.receiptHasher = receiptHasher;
+        this.properties = properties;
     }
 
     public record ReceiptAnalysisResult(
             RawReceiptExtraction extraction,
             ParsedReceipt parsedReceipt,
-            DualHashResult hashes
+            DualHashResult hashes,
+            List<ReceiptRuleResult> ruleResults
     ) {
+        public ReceiptAnalysisResult {
+            ruleResults = ruleResults == null ? List.of() : List.copyOf(ruleResults);
+        }
     }
 
     public ReceiptAnalysisResult analyze(InputStream imageStream) {
@@ -45,8 +61,36 @@ public class ReceiptAiAnalyzer {
                 .orElseThrow(() -> new IllegalStateException("No matching ReceiptParser configured"));
 
         ParsedReceipt parsed = matchingParser.parse(extraction);
-        DualHashResult hashes = receiptHasher.computeHashes(parsed);
 
-        return new ReceiptAnalysisResult(extraction, parsed, hashes);
+        List<ReceiptRuleResult> ruleResults = receiptRules.stream()
+                .map(rule -> rule.evaluate(extraction, parsed))
+                .toList();
+
+        boolean anyFlagged = false;
+        for (ReceiptRuleResult result : ruleResults) {
+            if (!result.passed()) {
+                anyFlagged = true;
+                log.info("Receipt rule flagged [rule={}, reason={}, shadowMode={}]: {}",
+                        result.ruleName(), result.reasonCode(), properties.isShadowMode(), result.details());
+            }
+        }
+
+        ParsedReceipt finalReceipt = parsed;
+        if (anyFlagged
+                && !properties.isShadowMode()
+                && parsed.status() == ReceiptScanStatus.ZAAKCEPTOWANY) {
+            finalReceipt = new ParsedReceipt(
+                    parsed.operator(),
+                    ReceiptScanStatus.DO_WERYFIKACJI,
+                    parsed.rawBarcode(),
+                    parsed.depositAmountGrosze(),
+                    parsed.nonDepositAmountGrosze(),
+                    parsed.totalAmountGrosze()
+            );
+        }
+
+        DualHashResult hashes = receiptHasher.computeHashes(finalReceipt);
+
+        return new ReceiptAnalysisResult(extraction, finalReceipt, hashes, ruleResults);
     }
 }

@@ -1,0 +1,26 @@
+package com.kaucjuszGo.domain.receipt;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.constraints.Min;
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+@Validated
+@ConfigurationProperties(prefix = "kaucjusz.receipt")
+public class ReceiptScannerProperties {
+
+    @Min(1)
+    private int maxAutoApproveGrosze = 15000;
+
+    @Min(1)
+    private int depositUnitGrosze = 50;
+
+    @Min(1)
+    private int nonDepositUnitGrosze = 10;
+
+    private boolean shadowMode = false;
+}

@@ -49,3 +49,8 @@ kaucjusz:
     max-offline-hours: 48
     max-future-drift-seconds: 120
     max-sync-batch-size: 50
+  receipt:
+    max-auto-approve-grosze: 15000
+    deposit-unit-grosze: 50
+    non-deposit-unit-grosze: 10
+    shadow-mode: false
