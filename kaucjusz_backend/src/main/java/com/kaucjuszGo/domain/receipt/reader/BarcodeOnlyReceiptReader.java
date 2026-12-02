@@ -25,6 +25,7 @@ import com.google.zxing.LuminanceSource;
 import com.google.zxing.MultiFormatReader;
 import com.google.zxing.NotFoundException;
 import com.google.zxing.Result;
+import com.google.zxing.ResultPoint;
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
 import com.google.zxing.common.GlobalHistogramBinarizer;
 import com.google.zxing.common.HybridBinarizer;
@@ -83,11 +84,13 @@ public class BarcodeOnlyReceiptReader implements ReceiptReader {
                         ? result.getBarcodeFormat().name()
                         : "UNKNOWN";
                 if (normalized != null && normalized.length() >= MIN_VOUCHER_BARCODE_LENGTH) {
+                    BarcodeBounds bounds = extractBounds(result, angle, candidate.getWidth(), candidate.getHeight());
                     log.debug("Decoded barcode [format={}, rotation={}]: {}", format, angle, normalized);
-                    return new RawReceiptExtraction(normalized, format);
+                    return new RawReceiptExtraction(normalized, format, bounds, null, null);
                 }
                 if (shortFallback == null && normalized != null && !normalized.isEmpty()) {
-                    shortFallback = new RawReceiptExtraction(normalized, format);
+                    BarcodeBounds bounds = extractBounds(result, angle, candidate.getWidth(), candidate.getHeight());
+                    shortFallback = new RawReceiptExtraction(normalized, format, bounds, null, null);
                 }
             }
         }
@@ -132,7 +135,40 @@ public class BarcodeOnlyReceiptReader implements ReceiptReader {
         return raw.trim().replaceAll("\\s+", "");
     }
 
-    private static BufferedImage rotateImage(BufferedImage src, int degrees) {
+    private static BarcodeBounds extractBounds(Result result, int angle, int imgWidth, int imgHeight) {
+        ResultPoint[] points = result.getResultPoints();
+        if (points == null || points.length < 2 || points[0] == null || points[1] == null) {
+            return null;
+        }
+        float x0 = points[0].getX();
+        float y0 = points[0].getY();
+        float x1 = points[1].getX();
+        float y1 = points[1].getY();
+
+        // ZXing TRY_HARDER potrafi odczytac kod pionowy bez naszego obrotu (dx ~ 0, dy > 0)
+        if (Math.abs(y1 - y0) > Math.abs(x1 - x0)) {
+            int minY = Math.round(Math.min(y0, y1));
+            int maxY = Math.round(Math.max(y0, y1));
+            int avgX = Math.round((x0 + x1) / 2.0f);
+            if (y0 < y1) {
+                // Kod skierowany w dol (paragon obrocony 90° w prawo) -> prostujemy o +270° (-90°)
+                int effectiveAngle = (angle + 270) % 360;
+                return new BarcodeBounds(minY, maxY, imgWidth - 1 - avgX, effectiveAngle, false);
+            } else {
+                // Kod skierowany w gore (paragon obrocony 90° w lewo) -> prostujemy o +90°
+                int effectiveAngle = (angle + 90) % 360;
+                return new BarcodeBounds(imgHeight - 1 - maxY, imgHeight - 1 - minY, avgX, effectiveAngle, false);
+            }
+        }
+
+        int minX = Math.round(Math.min(x0, x1));
+        int maxX = Math.round(Math.max(x0, x1));
+        int centerY = Math.round((y0 + y1) / 2.0f);
+        boolean upsideDown = x0 > x1;
+        return new BarcodeBounds(minX, maxX, centerY, angle, upsideDown);
+    }
+
+    public static BufferedImage rotateImage(BufferedImage src, int degrees) {
         double radians = Math.toRadians(degrees);
         double sin = Math.abs(Math.sin(radians));
         double cos = Math.abs(Math.cos(radians));

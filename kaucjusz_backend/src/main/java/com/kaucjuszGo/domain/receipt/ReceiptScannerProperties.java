@@ -22,5 +22,8 @@ public class ReceiptScannerProperties {
     @Min(1)
     private int nonDepositUnitGrosze = 10;
 
+    @Min(0)
+    private int maxOcrAmountDiffGrosze = 0;
+
     private boolean shadowMode = false;
 }

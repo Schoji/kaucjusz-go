@@ -17,6 +17,7 @@ class ReceiptRulesTest {
     private final ReceiptScannerProperties properties = new ReceiptScannerProperties();
     private final HighAmountRule highAmountRule = new HighAmountRule(properties);
     private final AmountStepRule amountStepRule = new AmountStepRule(properties);
+    private final OcrAmountMatchRule ocrAmountMatchRule = new OcrAmountMatchRule(properties);
 
     @Test
     void highAmountRuleShouldPassUpToConfiguredLimit() {
@@ -84,5 +85,33 @@ class ReceiptRulesTest {
 
         assertFalse(result.passed());
         assertEquals("INVALID_NON_DEPOSIT_UNIT", result.reasonCode());
+    }
+
+    @Test
+    void ocrAmountMatchRuleShouldPassWhenOcrIsMissingOrMatches() {
+        var parsed = new ParsedReceipt(
+                RetailOperator.LIDL, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "201005802016501240264859", 1650, 580, 2230
+        );
+
+        var withoutOcr = new RawReceiptExtraction("201005802016501240264859", "CODE_128");
+        var matchingOcr = new RawReceiptExtraction("201005802016501240264859", "CODE_128", null, 2230, "PLN 22.30");
+
+        assertTrue(ocrAmountMatchRule.evaluate(withoutOcr, parsed).passed());
+        assertTrue(ocrAmountMatchRule.evaluate(matchingOcr, parsed).passed());
+    }
+
+    @Test
+    void ocrAmountMatchRuleShouldFlagWhenBarcodeAndOcrAmountsDiffer() {
+        var parsed = new ParsedReceipt(
+                RetailOperator.LIDL, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "201005802016501240264859", 1650, 580, 2230
+        );
+        var mismatchedOcr = new RawReceiptExtraction("201005802016501240264859", "CODE_128", null, 5000, "PLN 50.00");
+
+        ReceiptRuleResult result = ocrAmountMatchRule.evaluate(mismatchedOcr, parsed);
+
+        assertFalse(result.passed());
+        assertEquals("OCR_AMOUNT_MISMATCH", result.reasonCode());
     }
 }
