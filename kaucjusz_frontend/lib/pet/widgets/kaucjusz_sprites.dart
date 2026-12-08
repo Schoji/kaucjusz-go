@@ -1,3 +1,4 @@
+import 'package:kaucjusz_go/models/pet_state.dart';
 import 'package:kaucjusz_go/service/kaucjusz_service.dart';
 
 abstract final class KaucjuszSprites {

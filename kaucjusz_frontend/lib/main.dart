@@ -14,7 +14,7 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await RecentSearchService.init();
   final kaucjusz = KaucjuszService();
-  kaucjusz.loop();
+  // kaucjusz.loop();
   runApp(const MainApp());
 }
 

@@ -1,18 +1,10 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:kaucjusz_go/models/pet_state.dart';
+import 'package:kaucjusz_go/service/database_service.dart';
 
 const Duration reactionDelay = Duration(seconds: 3);
-
-enum Mood {
-  happy,
-  neutral,
-  hungry,
-  sleeping;
-
-  static Mood random() => values[Random().nextInt(values.length)];
-}
 
 enum Reaction { happy }
 
@@ -24,6 +16,8 @@ class KaucjuszService extends ChangeNotifier {
   factory KaucjuszService() {
     return _kaucjuszService;
   }
+
+  PetState? state;
 
   KaucjuszService._internal();
 
@@ -46,7 +40,7 @@ class KaucjuszService extends ChangeNotifier {
 
   Age age = .adult;
   Reaction? reaction;
-  Mood mood = .neutral;
+  Mood get mood => state?.moodState ?? .neutral;
 
   Timer? _reactionTimer;
 
@@ -55,16 +49,16 @@ class KaucjuszService extends ChangeNotifier {
     _changeReaction(.happy);
   }
 
-  void loop() {
-    final delay = Duration(seconds: 1);
+  // void loop() {
+  //   final delay = Duration(seconds: 1);
 
-    Timer(delay, () {
-      fullness -= 0.005;
-      happiness -= 0.005;
-      notifyListeners();
-      loop();
-    });
-  }
+  //   Timer(delay, () {
+  //     fullness -= 0.005;
+  //     happiness -= 0.005;
+  //     notifyListeners();
+  //     loop();
+  //   });
+  // }
 
   void _changeReaction(Reaction newReaction) {
     _reactionTimer?.cancel();
@@ -75,5 +69,10 @@ class KaucjuszService extends ChangeNotifier {
       reaction = null;
       notifyListeners();
     });
+  }
+
+  Future<void> refresh() async {
+    state = await DatabaseService().getPet();
+    notifyListeners();
   }
 }

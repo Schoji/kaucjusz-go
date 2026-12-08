@@ -71,7 +71,7 @@ class _PetPageState extends State<PetPage> {
                   child: Image.asset(
                     gaplessPlayback: true,
 
-                    KaucjuszSprites.path(pet.age, pet.mood, pet.reaction),
+                    KaucjuszSprites.path(pet.age, pet.mood!, pet.reaction),
                   ),
                 ),
               ),

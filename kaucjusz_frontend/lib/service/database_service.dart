@@ -1,3 +1,4 @@
+import 'package:kaucjusz_go/models/pet_state.dart';
 import 'package:kaucjusz_go/models/ranking.dart';
 import 'package:kaucjusz_go/models/reviews.dart';
 import 'package:kaucjusz_go/models/user_sync.dart';
@@ -84,6 +85,36 @@ class DatabaseService {
 
     final data = jsonDecode(response.body);
     return UserSync.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<PetState> getPet() async {
+    final uri = Uri.parse("$databaseUrl/pet");
+
+    final response = await http.get(uri, headers: await _headers({}));
+
+    if (response.statusCode != 200) {
+      throw Exception("HTTP ${response.statusCode}: ${response.body}");
+    }
+
+    final data = jsonDecode(response.body);
+    return PetState.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<PetSyncResponse> postPetSync(PetSync sync) async {
+    final uri = Uri.parse("$databaseUrl/pet/sync");
+
+    final response = await http.post(
+      uri,
+      headers: await _headers({"Content-Type": "application/json"}),
+      body: jsonEncode(sync.toJson()),
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception("HTTP ${response.statusCode}: ${response.body}");
+    } // todo: deal with 409
+
+    final data = jsonDecode(response.body);
+    return PetSyncResponse.fromJson(data as Map<String, dynamic>);
   }
 
   Future<void> addReview(
