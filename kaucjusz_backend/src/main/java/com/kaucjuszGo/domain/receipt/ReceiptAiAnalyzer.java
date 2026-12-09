@@ -60,7 +60,14 @@ public class ReceiptAiAnalyzer {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No matching ReceiptParser configured"));
 
-        ParsedReceipt parsed = matchingParser.parse(extraction);
+        ParsedReceipt parsed = matchingParser.parse(extraction)
+                .mergeMetadata(
+                        extraction.printedDate(),
+                        extraction.validUntilDate(),
+                        extraction.machineId(),
+                        extraction.storeId(),
+                        extraction.voucherNumber()
+                );
 
         List<ReceiptRuleResult> ruleResults = receiptRules.stream()
                 .map(rule -> rule.evaluate(extraction, parsed))
@@ -79,14 +86,7 @@ public class ReceiptAiAnalyzer {
         if (anyFlagged
                 && !properties.isShadowMode()
                 && parsed.status() == ReceiptScanStatus.ZAAKCEPTOWANY) {
-            finalReceipt = new ParsedReceipt(
-                    parsed.operator(),
-                    ReceiptScanStatus.DO_WERYFIKACJI,
-                    parsed.rawBarcode(),
-                    parsed.depositAmountGrosze(),
-                    parsed.nonDepositAmountGrosze(),
-                    parsed.totalAmountGrosze()
-            );
+            finalReceipt = parsed.withStatus(ReceiptScanStatus.DO_WERYFIKACJI);
         }
 
         DualHashResult hashes = receiptHasher.computeHashes(finalReceipt);

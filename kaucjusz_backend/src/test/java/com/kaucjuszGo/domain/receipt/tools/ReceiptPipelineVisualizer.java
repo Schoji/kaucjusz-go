@@ -6,6 +6,8 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -15,6 +17,7 @@ import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
+import javax.swing.plaf.basic.BasicButtonUI;
 
 import com.kaucjuszGo.domain.receipt.ReceiptAiAnalyzer;
 import com.kaucjuszGo.domain.receipt.ReceiptAiAnalyzer.ReceiptAnalysisResult;
@@ -40,6 +43,7 @@ public class ReceiptPipelineVisualizer extends JFrame {
     private final List<Path> photoPaths;
     private final ReceiptAiAnalyzer analyzer;
     private final AmountRegionCropper cropper;
+    private final ReceiptScannerProperties properties;
     private final Map<Integer, PhotoStageData> cache = new HashMap<>();
     private int currentIndex = 0;
 
@@ -53,6 +57,8 @@ public class ReceiptPipelineVisualizer extends JFrame {
     private final ImagePanel alignedPanel = new ImagePanel();
     private final ImagePanel rawCropPanel = new ImagePanel();
     private final ImagePanel preparedCropPanel = new ImagePanel();
+    private final ImagePanel fullStripPanel = new ImagePanel();
+    private final JTextArea fullOcrTextArea = new JTextArea();
     private final JLabel cropTransformLabel = new JLabel(" ");
 
     private final JLabel statusBadge = new JLabel("...", SwingConstants.CENTER);
@@ -64,15 +70,17 @@ public class ReceiptPipelineVisualizer extends JFrame {
             BufferedImage alignedWithBoxes,
             BufferedImage rawCrop,
             PreparedOcrRegion preparedCrop,
+            BufferedImage fullReceiptStrip,
             double appliedDeskewDegrees,
             ReceiptAnalysisResult result
     ) {}
 
     public ReceiptPipelineVisualizer(List<Path> photoPaths) {
-        super("KaucjuszGo — Wizualizacja Pipeline'u V2 (ZXing -> OCR Crop -> Tesseract -> Parser -> Reguly)");
+        super("KaucjuszGo — Wizualizacja Pipeline'u V2 (ZXing -> OCR Kwoty & Metadanych -> Parser -> Reguly)");
         this.photoPaths = photoPaths;
 
-        ReceiptScannerProperties props = new ReceiptScannerProperties();
+        this.properties = new ReceiptScannerProperties();
+        ReceiptScannerProperties props = this.properties;
         OcrAmountParser ocrAmountParser = new OcrAmountParser();
         this.cropper = new AmountRegionCropper();
 
@@ -97,7 +105,9 @@ public class ReceiptPipelineVisualizer extends JFrame {
                 List.of(
                         new HighAmountRule(props),
                         new AmountStepRule(props),
-                        new OcrAmountMatchRule(props)
+                        new OcrAmountMatchRule(props),
+                        new ReceiptDateRule(props),
+                        new OperatorConsistencyRule()
                 ),
                 new ReceiptHasher(),
                 props
@@ -174,9 +184,9 @@ public class ReceiptPipelineVisualizer extends JFrame {
         gbc.weightx = 1.0;
 
         gbc.gridy = 0;
-        gbc.weighty = 0.56;
+        gbc.weighty = 0.54;
         gbc.insets = new Insets(0, 0, 8, 0);
-        middle.add(wrapCard("2. ZXING: WYPROSTOWANY + RAMKI (zielony=kod, niebieski=OCR)", alignedPanel), gbc);
+        middle.add(wrapCard("2. ZBLIZENIE: KOD I KWOTA (ziel=kod, nieb=kwota, pomar=pas OCR)", alignedPanel), gbc);
 
         JPanel ocrSteps = new JPanel();
         ocrSteps.setLayout(new BoxLayout(ocrSteps, BoxLayout.Y_AXIS));
@@ -186,7 +196,7 @@ public class ReceiptPipelineVisualizer extends JFrame {
         JLabel rawLbl = new JLabel("A) Surowy wycinek znad kodu kreskowego:");
         rawLbl.setFont(new Font("SansSerif", Font.BOLD, 12));
         rawLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
-        rawCropPanel.setPreferredSize(new Dimension(380, 95));
+        rawCropPanel.setPreferredSize(new Dimension(380, 90));
         rawCropPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         cropTransformLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
@@ -194,7 +204,7 @@ public class ReceiptPipelineVisualizer extends JFrame {
         cropTransformLabel.setBorder(new EmptyBorder(6, 0, 4, 0));
         cropTransformLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        preparedCropPanel.setPreferredSize(new Dimension(380, 95));
+        preparedCropPanel.setPreferredSize(new Dimension(380, 90));
         preparedCropPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         ocrSteps.add(rawLbl);
@@ -203,10 +213,28 @@ public class ReceiptPipelineVisualizer extends JFrame {
         ocrSteps.add(cropTransformLabel);
         ocrSteps.add(preparedCropPanel);
 
+        fullOcrTextArea.setEditable(false);
+        fullOcrTextArea.setFont(new Font("Consolas", Font.PLAIN, 11));
+        fullOcrTextArea.setBackground(new Color(248, 250, 253));
+        fullOcrTextArea.setLineWrap(true);
+        fullOcrTextArea.setWrapStyleWord(true);
+        fullOcrTextArea.setBorder(new EmptyBorder(6, 6, 6, 6));
+
+        JPanel fullOcrTab = new JPanel(new GridLayout(1, 2, 8, 0));
+        fullOcrTab.setBackground(Color.WHITE);
+        fullOcrTab.setBorder(new EmptyBorder(6, 6, 6, 6));
+        fullOcrTab.add(fullStripPanel);
+        fullOcrTab.add(new JScrollPane(fullOcrTextArea));
+
+        JTabbedPane ocrTabs = new JTabbedPane();
+        ocrTabs.setFont(new Font("SansSerif", Font.BOLD, 11));
+        ocrTabs.addTab("Pasek kwoty (Otsu + BFS)", ocrSteps);
+        ocrTabs.addTab("Pelny OCR (skad data / siec / maszyna)", fullOcrTab);
+
         gbc.gridy = 1;
-        gbc.weighty = 0.44;
+        gbc.weighty = 0.46;
         gbc.insets = new Insets(0, 0, 0, 0);
-        middle.add(wrapCard("3. WYCINEK POD OCR (AmountRegionCropper)", ocrSteps), gbc);
+        middle.add(wrapCard("3. WYCINKI POD TESSERACT OCR (kliknij zakladki)", ocrTabs), gbc);
 
         main.add(middle);
 
@@ -220,7 +248,7 @@ public class ReceiptPipelineVisualizer extends JFrame {
         statusBadge.setBorder(new EmptyBorder(12, 10, 12, 10));
 
         detailsArea.setEditable(false);
-        detailsArea.setFont(new Font("Consolas", Font.PLAIN, 13));
+        detailsArea.setFont(new Font("Consolas", Font.PLAIN, 12));
         detailsArea.setBackground(new Color(248, 250, 253));
         detailsArea.setBorder(new EmptyBorder(10, 10, 10, 10));
         detailsArea.setLineWrap(true);
@@ -251,11 +279,17 @@ public class ReceiptPipelineVisualizer extends JFrame {
     }
 
     private void styleButton(JButton btn) {
+        btn.setUI(new BasicButtonUI());
+        btn.setOpaque(true);
+        btn.setContentAreaFilled(true);
         btn.setFocusable(false);
         btn.setFont(new Font("SansSerif", Font.BOLD, 12));
         btn.setBackground(new Color(48, 118, 210));
         btn.setForeground(Color.WHITE);
-        btn.setBorder(new EmptyBorder(6, 12, 6, 12));
+        btn.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(new Color(30, 88, 168), 1, true),
+                new EmptyBorder(6, 12, 6, 12)
+        ));
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     }
 
@@ -355,6 +389,7 @@ public class ReceiptPipelineVisualizer extends JFrame {
             BufferedImage alignedWithBoxes = null;
             BufferedImage rawCrop = null;
             PreparedOcrRegion prepared = null;
+            BufferedImage fullStrip = null;
             double appliedDeskew = 0.0;
 
             if (original != null && bounds != null && bounds.width() > 0) {
@@ -362,6 +397,7 @@ public class ReceiptPipelineVisualizer extends JFrame {
                 if (alignedCrop != null) {
                     rawCrop = alignedCrop.rawCrop();
                     prepared = cropper.prepareRegionForOcr(rawCrop);
+                    fullStrip = cropper.cropFullReceiptStrip(alignedCrop);
                     alignedWithBoxes = drawOverlayBoxes(alignedCrop);
                     appliedDeskew = alignedCrop.appliedDeskewDegrees();
                 }
@@ -373,6 +409,7 @@ public class ReceiptPipelineVisualizer extends JFrame {
                     alignedWithBoxes,
                     rawCrop,
                     prepared,
+                    fullStrip,
                     appliedDeskew,
                     result
             );
@@ -406,6 +443,12 @@ public class ReceiptPipelineVisualizer extends JFrame {
         var ext = data.result().extraction();
         var h = data.result().hashes();
 
+        fullStripPanel.setImage(data.fullReceiptStrip(), "Brak wycinka calego paragonu");
+        fullOcrTextArea.setText(ext.hasFullReceiptOcrText()
+                ? "--- SUROWY TEKST Z TESSERACT (PELNY PARAGON) ---\n\n" + ext.fullReceiptOcrText()
+                : "(brak tekstu z pelnego OCR)");
+        fullOcrTextArea.setCaretPosition(0);
+
         statusBadge.setText(pr.status().name() + "  |  " + pr.operator().name());
         statusBadge.setBackground(switch (pr.status()) {
             case ZAAKCEPTOWANY -> new Color(34, 139, 74);
@@ -430,9 +473,15 @@ public class ReceiptPipelineVisualizer extends JFrame {
         }
         sb.append("\n");
 
-        sb.append("[2] TESSERACT OCR PASKA KWOTY (V2)\n");
-        sb.append("  Surowy tekst: ").append(ext.rawOcrText() != null ? "\"" + ext.rawOcrText() + "\"" : "(brak)").append("\n");
-        sb.append("  Kwota z OCR:  ").append(formatGrosze(ext.ocrAmountGrosze())).append("\n\n");
+        sb.append("[2] TESSERACT OCR + ZRODLA METADANYCH\n");
+        sb.append("  Pasek OCR:    ").append(ext.rawOcrText() != null ? "\"" + ext.rawOcrText() + "\"" : "(brak)").append("\n");
+        sb.append("  Kwota z OCR:  ").append(formatGrosze(ext.ocrAmountGrosze())).append("\n");
+        sb.append("  Siec z OCR:   ").append(ext.ocrDetectedOperator() != null ? ext.ocrDetectedOperator() + " [OCR]" : "-").append("\n");
+        sb.append("  Data wydruku: ").append(formatDateWithSource(pr.printedDate(), ext.printedDate())).append("\n");
+        sb.append("  Wazny do:     ").append(formatDateWithSource(pr.validUntilDate(), ext.validUntilDate())).append("\n");
+        sb.append("  Maszyna:      ").append(formatFieldWithSource(pr.machineId(), ext.machineId())).append("\n");
+        sb.append("  Sklep:        ").append(formatFieldWithSource(pr.storeId(), ext.storeId())).append("\n");
+        sb.append("  Nr bonu:      ").append(formatFieldWithSource(pr.voucherNumber(), ext.voucherNumber())).append("\n\n");
 
         sb.append("[3] PARSER SIECI (Strategy)\n");
         sb.append("  Siec:       ").append(pr.operator()).append("\n");
@@ -440,14 +489,14 @@ public class ReceiptPipelineVisualizer extends JFrame {
         sb.append("  Bez kaucji: ").append(formatGrosze(pr.nonDepositAmountGrosze())).append("\n");
         sb.append("  RAZEM:      ").append(formatGrosze(pr.totalAmountGrosze())).append("\n\n");
 
-        sb.append("[4] REGULY WALIDACJI (ReceiptRule)\n");
+        sb.append("[4] REGULY WALIDACJI (5 regul)\n");
         for (ReceiptRuleResult r : data.result().ruleResults()) {
             if (r.passed()) {
-                sb.append("  [OK]    ").append(r.ruleName()).append("\n");
+                String whyOk = explainPassedRule(r.ruleName(), ext, pr);
+                sb.append(String.format("  [OK] %-23s %s%n", r.ruleName(), whyOk != null ? "(" + whyOk + ")" : ""));
             } else {
-                sb.append("  [FLAGA] ").append(r.ruleName())
-                  .append(" -> ").append(r.reasonCode()).append("\n")
-                  .append("          ").append(r.details()).append("\n");
+                sb.append("  [!!] ").append(r.ruleName()).append(" -> ").append(r.reasonCode()).append("\n")
+                  .append("       ").append(r.details()).append("\n");
             }
         }
         sb.append("\n");
@@ -455,9 +504,63 @@ public class ReceiptPipelineVisualizer extends JFrame {
         sb.append("[5] DUAL-HASH (SHA-256 anty-duplikat)\n");
         sb.append("  barcode_hash:\n    ").append(shortHash(h.barcodeHash())).append("\n");
         sb.append("  receipt_fingerprint:\n    ").append(shortHash(h.receiptFingerprintHash())).append("\n");
+        if (h.canonicalPayload() != null) {
+            sb.append("  payload:\n    ").append(h.canonicalPayload()).append("\n");
+        }
 
         detailsArea.setText(sb.toString());
         detailsArea.setCaretPosition(0);
+    }
+
+    private static String formatDateWithSource(LocalDate finalDate, LocalDate ocrDate) {
+        if (finalDate == null) {
+            return "-";
+        }
+        String src = finalDate.equals(ocrDate) ? "OCR" : "KOD";
+        return finalDate + "  [" + src + "]";
+    }
+
+    private static String formatFieldWithSource(String finalVal, String ocrVal) {
+        if (finalVal == null) {
+            return "-";
+        }
+        String src = finalVal.equals(ocrVal) ? "OCR" : "KOD";
+        return finalVal + "  [" + src + "]";
+    }
+
+    private String explainPassedRule(String ruleName, com.kaucjuszGo.domain.receipt.reader.RawReceiptExtraction ext, ParsedReceipt pr) {
+        return switch (ruleName) {
+            case "HighAmountRule" -> pr.totalAmountGrosze() == null
+                    ? "brak kwoty"
+                    : formatPlnShort(pr.totalAmountGrosze()) + " <= " + formatPlnShort(properties.getMaxAutoApproveGrosze());
+            case "AmountStepRule" -> pr.totalAmountGrosze() == null
+                    ? "brak kwoty"
+                    : "krok 0,50 / 0,10 zl";
+            case "OcrAmountMatchRule" -> !ext.hasOcrAmount() || pr.totalAmountGrosze() == null
+                    ? "brak OCR - pominieto"
+                    : formatPlnShort(pr.totalAmountGrosze()) + " == " + formatPlnShort(ext.ocrAmountGrosze());
+            case "ReceiptDateRule" -> {
+                LocalDate today = LocalDate.now();
+                if (pr.printedDate() == null && pr.validUntilDate() == null) {
+                    yield "brak daty - pominieto";
+                }
+                StringBuilder info = new StringBuilder();
+                if (pr.printedDate() != null) {
+                    long ageDays = ChronoUnit.DAYS.between(pr.printedDate(), today);
+                    info.append("wiek ").append(ageDays).append("d <= ").append(properties.getMaxReceiptAgeDays()).append("d");
+                }
+                if (pr.validUntilDate() != null) {
+                    long leftDays = ChronoUnit.DAYS.between(today, pr.validUntilDate());
+                    if (!info.isEmpty()) info.append(", ");
+                    info.append("wazny +").append(leftDays).append("d");
+                }
+                yield info.toString();
+            }
+            case "OperatorConsistencyRule" -> ext.ocrDetectedOperator() == null
+                    ? "brak OCR - pominieto"
+                    : pr.operator() + " == " + ext.ocrDetectedOperator();
+            default -> null;
+        };
     }
 
     private static BufferedImage drawOverlayBoxes(AlignedBarcodeCrop crop) {
@@ -467,8 +570,22 @@ public class ReceiptPipelineVisualizer extends JFrame {
         g.drawImage(aligned, 0, 0, null);
 
         int bw = Math.max(10, crop.barcodeMaxX() - crop.barcodeMinX());
+        float strokeWidth = Math.max(4f, bw / 80f);
+
+        // Pomaranczowa przerywana ramka = pas calego paragonu wysylany do OCR metadanych
+        int stripPadX = (int) Math.round(bw * 0.22);
+        int sx0 = Math.max(0, crop.barcodeMinX() - stripPadX);
+        int sx1 = Math.min(aligned.getWidth() - 1, crop.barcodeMaxX() + stripPadX);
+        int sy0 = Math.max(0, crop.barcodeTopY() - (int) Math.round(bw * 1.65));
+        int sy1 = Math.min(aligned.getHeight() - 1, crop.barcodeTopY() + (int) Math.round(bw * 2.40));
+        g.setColor(new Color(235, 130, 20));
+        g.setStroke(new BasicStroke(strokeWidth, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER,
+                10f, new float[]{14f, 8f}, 0f));
+        g.drawRect(sx0, sy0, Math.max(1, sx1 - sx0), Math.max(1, sy1 - sy0));
+
+        // Zielona ramka = kod kreskowy
         g.setColor(new Color(0, 200, 80));
-        g.setStroke(new BasicStroke(Math.max(3f, bw / 110f)));
+        g.setStroke(new BasicStroke(strokeWidth));
         int barcodeEstH = (int) Math.round(bw * 0.22);
         g.drawRect(
                 crop.barcodeMinX(),
@@ -477,11 +594,28 @@ public class ReceiptPipelineVisualizer extends JFrame {
                 Math.min(barcodeEstH, aligned.getHeight() - crop.barcodeTopY() - 1)
         );
 
+        // Niebieska ramka = wycinek paska kwoty
         g.setColor(new Color(30, 120, 255));
         g.drawRect(crop.cropX(), crop.cropY(), crop.cropWidth(), crop.cropHeight());
-
         g.dispose();
-        return copy;
+
+        // Zoom na okolice kodu i kwoty, zeby ramki i paragon wypelnialy caly panel
+        int zoomPadX = (int) Math.round(bw * 0.35);
+        int zx0 = Math.max(0, crop.barcodeMinX() - zoomPadX);
+        int zx1 = Math.min(aligned.getWidth(), crop.barcodeMaxX() + zoomPadX);
+        int zy0 = Math.max(0, crop.cropY() - (int) Math.round(bw * 0.45));
+        int zy1 = Math.min(aligned.getHeight(), crop.barcodeTopY() + (int) Math.round(bw * 0.85));
+        int zw = zx1 - zx0;
+        int zh = zy1 - zy0;
+        if (zw < 40 || zh < 40) {
+            return copy;
+        }
+        return copy.getSubimage(zx0, zy0, zw, zh);
+    }
+
+    private static String formatPlnShort(Integer grosze) {
+        if (grosze == null) return "-";
+        return String.format(Locale.forLanguageTag("pl-PL"), "%.2f zl", grosze / 100.0);
     }
 
     private static String formatGrosze(Integer grosze) {

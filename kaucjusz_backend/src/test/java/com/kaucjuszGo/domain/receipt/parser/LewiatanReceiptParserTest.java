@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.Test;
 
 import com.kaucjuszGo.domain.receipt.ReceiptScanStatus;
@@ -38,6 +40,8 @@ class LewiatanReceiptParserTest {
         assertEquals(3150, result.depositAmountGrosze());
         assertEquals(0, result.nonDepositAmountGrosze());
         assertEquals(3150, result.totalAmountGrosze());
+        assertEquals("11205", result.storeId());
+        assertEquals(LocalDate.of(2026, 10, 9), result.printedDate());
     }
 
     @Test

@@ -54,11 +54,11 @@ public class ReceiptHasher {
                 tokenOrNull(parsed.totalAmountGrosze()),
                 NULL_TOKEN, // total_items_count (V2)
                 NULL_TOKEN, // canonical_items_list (V2)
-                NULL_TOKEN, // printed_at_iso (V2)
-                NULL_TOKEN, // valid_until_iso (V2)
-                NULL_TOKEN, // machine_id (V2)
-                NULL_TOKEN, // store_id (V2)
-                NULL_TOKEN  // voucher_number (V2)
+                tokenOrNull(parsed.printedDate() != null ? parsed.printedDate().toString() : null),
+                tokenOrNull(parsed.validUntilDate() != null ? parsed.validUntilDate().toString() : null),
+                tokenOrNull(normalizeString(parsed.machineId())),
+                tokenOrNull(normalizeString(parsed.storeId())),
+                tokenOrNull(normalizeString(parsed.voucherNumber()))
         );
     }
 

@@ -10,14 +10,18 @@ import javax.imageio.ImageIO;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
 import com.kaucjuszGo.domain.receipt.ReceiptScannerProperties;
 import com.kaucjuszGo.domain.receipt.ocr.AmountRegionCropper;
+import com.kaucjuszGo.domain.receipt.ocr.AmountRegionCropper.AlignedBarcodeCrop;
 import com.kaucjuszGo.domain.receipt.ocr.AmountRegionCropper.PreparedOcrRegion;
 import com.kaucjuszGo.domain.receipt.ocr.OcrAmountParser;
 import com.kaucjuszGo.domain.receipt.ocr.OcrEngine;
+import com.kaucjuszGo.domain.receipt.ocr.ReceiptMetadataExtractor;
+import com.kaucjuszGo.domain.receipt.ocr.ReceiptMetadataExtractor.ExtractedReceiptMetadata;
 
 @Component
 @Primary
@@ -29,6 +33,7 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
     private final AmountRegionCropper amountRegionCropper;
     private final OcrEngine ocrEngine;
     private final OcrAmountParser ocrAmountParser;
+    private final ReceiptMetadataExtractor metadataExtractor;
     private final ReceiptScannerProperties properties;
 
     public BarcodeAndOcrReceiptReader(
@@ -38,10 +43,23 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
             OcrAmountParser ocrAmountParser,
             ReceiptScannerProperties properties
     ) {
+        this(barcodeReader, amountRegionCropper, ocrEngine, ocrAmountParser, new ReceiptMetadataExtractor(), properties);
+    }
+
+    @Autowired
+    public BarcodeAndOcrReceiptReader(
+            BarcodeOnlyReceiptReader barcodeReader,
+            AmountRegionCropper amountRegionCropper,
+            OcrEngine ocrEngine,
+            OcrAmountParser ocrAmountParser,
+            ReceiptMetadataExtractor metadataExtractor,
+            ReceiptScannerProperties properties
+    ) {
         this.barcodeReader = barcodeReader;
         this.amountRegionCropper = amountRegionCropper;
         this.ocrEngine = ocrEngine;
         this.ocrAmountParser = ocrAmountParser;
+        this.metadataExtractor = metadataExtractor;
         this.properties = properties;
     }
 
@@ -69,26 +87,51 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
 
         try {
             BufferedImage image = ImageIO.read(new ByteArrayInputStream(imageBytes));
-            PreparedOcrRegion prepared = amountRegionCropper.cropAndPrepareAboveBarcode(
+            AlignedBarcodeCrop alignedCrop = amountRegionCropper.locateAndCropAboveBarcode(
                     image,
                     barcodeResult.barcodeBounds()
             );
-            if (prepared == null) {
+            if (alignedCrop == null) {
                 return barcodeResult;
             }
 
-            Optional<String> rawOcrText = ocrEngine.recognizeText(prepared.image());
-            if (rawOcrText.isEmpty()) {
-                return barcodeResult;
+            PreparedOcrRegion prepared = amountRegionCropper.prepareRegionForOcr(alignedCrop.rawCrop());
+            String rawOcrText = null;
+            Integer ocrAmountGrosze = null;
+            if (prepared != null) {
+                Optional<String> bannerText = ocrEngine.recognizeText(prepared.image());
+                if (bannerText.isPresent()) {
+                    rawOcrText = bannerText.get();
+                    ocrAmountGrosze = ocrAmountParser.parseAmountGrosze(rawOcrText).orElse(null);
+                }
             }
 
-            Integer ocrAmountGrosze = ocrAmountParser.parseAmountGrosze(rawOcrText.get()).orElse(null);
+            String fullReceiptOcrText = null;
+            ExtractedReceiptMetadata metadata = ExtractedReceiptMetadata.empty();
+            if (properties.isFullReceiptOcrEnabled()) {
+                BufferedImage receiptStrip = amountRegionCropper.cropFullReceiptStrip(alignedCrop);
+                if (receiptStrip != null) {
+                    Optional<String> fullText = ocrEngine.recognizeFullText(receiptStrip);
+                    if (fullText.isPresent()) {
+                        fullReceiptOcrText = fullText.get();
+                        metadata = metadataExtractor.extract(fullReceiptOcrText);
+                    }
+                }
+            }
+
             return new RawReceiptExtraction(
                     barcodeResult.rawBarcode(),
                     barcodeResult.barcodeFormat(),
                     barcodeResult.barcodeBounds(),
                     ocrAmountGrosze,
-                    rawOcrText.get()
+                    rawOcrText,
+                    fullReceiptOcrText,
+                    metadata.detectedOperator(),
+                    metadata.printedDate(),
+                    metadata.validUntilDate(),
+                    metadata.machineId(),
+                    metadata.storeId(),
+                    metadata.voucherNumber()
             );
         } catch (Exception e) {
             log.warn("OCR extraction failed, falling back to barcode-only result", e);

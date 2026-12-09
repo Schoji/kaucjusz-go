@@ -29,5 +29,13 @@ public class ReceiptScannerProperties {
 
     private boolean ocrEnabled = true;
 
+    private boolean fullReceiptOcrEnabled = true;
+
     private String tesseractCommand = "tesseract";
+
+    @Min(1)
+    private int maxReceiptAgeDays = 100;
+
+    @Min(0)
+    private int maxFutureDays = 1;
 }
