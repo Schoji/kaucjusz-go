@@ -35,13 +35,20 @@ public class FallbackReceiptParser implements ReceiptParser {
                 ? RetailOperator.KAUFLAND
                 : RetailOperator.UNKNOWN;
 
+        // KGO-64: dla nierozpoznanego formatu nie gubimy skanu — bierzemy awaryjna kwote z OCR
+        // (status pozostaje DO_WERYFIKACJI, a scorer obniza zaufanie i mnoznik punktow)
+        Integer fallbackAmount = (extraction.hasOcrAmount() && extraction.ocrAmountGrosze() > 0)
+                ? extraction.ocrAmountGrosze()
+                : null;
+        Integer nonDeposit = fallbackAmount != null ? 0 : null;
+
         return new ParsedReceipt(
                 operator,
                 ReceiptScanStatus.DO_WERYFIKACJI,
                 barcode,
-                null,
-                null,
-                null
+                fallbackAmount,
+                nonDeposit,
+                fallbackAmount
         );
     }
 }

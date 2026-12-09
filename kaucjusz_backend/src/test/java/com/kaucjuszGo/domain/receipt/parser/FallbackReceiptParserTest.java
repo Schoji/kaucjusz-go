@@ -54,4 +54,17 @@ class FallbackReceiptParserTest {
         assertNull(result.rawBarcode());
         assertNull(result.depositAmountGrosze());
     }
+
+    @Test
+    void shouldUseOcrAmountAsFallbackForUnknownRetailerFormat() {
+        var extraction = new RawReceiptExtraction("777000111222333444555666", "CODE_128", null, 1550, "15,50 zl");
+
+        ParsedReceipt result = parser.parse(extraction);
+
+        assertEquals(RetailOperator.UNKNOWN, result.operator());
+        assertEquals(ReceiptScanStatus.DO_WERYFIKACJI, result.status());
+        assertEquals(1550, result.depositAmountGrosze());
+        assertEquals(0, result.nonDepositAmountGrosze());
+        assertEquals(1550, result.totalAmountGrosze());
+    }
 }

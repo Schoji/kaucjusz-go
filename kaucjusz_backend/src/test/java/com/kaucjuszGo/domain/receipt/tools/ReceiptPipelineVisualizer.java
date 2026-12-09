@@ -424,10 +424,11 @@ public class ReceiptPipelineVisualizer extends JFrame {
         var pr = data.result().parsedReceipt();
         var ext = data.result().extraction();
         var h = data.result().hashes();
+        var sc = data.result().confidenceScore();
 
         showFullOcrBtn.setEnabled(ext.hasFullReceiptOcrText());
 
-        statusBadge.setText(pr.status().name() + "  |  " + pr.operator().name());
+        statusBadge.setText(pr.status().name() + " | " + pr.operator().name() + " | " + sc.score() + "/100");
         statusBadge.setBackground(switch (pr.status()) {
             case ZAAKCEPTOWANY -> new Color(34, 139, 74);
             case DO_WERYFIKACJI -> new Color(214, 128, 22);
@@ -479,7 +480,18 @@ public class ReceiptPipelineVisualizer extends JFrame {
         }
         sb.append("\n");
 
-        sb.append("[5] DUAL-HASH (SHA-256 anty-duplikat)\n");
+        sb.append("[5] SCORING ZAUFANIA (KGO-68)\n");
+        sb.append(String.format(Locale.US, "  Wynik:   %d / 100  (auto>=%d, odrzut<%d)%n",
+                sc.score(), properties.getAutoApproveMinScore(), properties.getRejectBelowScore()));
+        sb.append(String.format(Locale.US, "  Mnoznik: x%.2f%s%n",
+                sc.rewardMultiplier(), sc.fallbackOcrMode() ? "  [TRYB AWARYJNY OCR]" : ""));
+        for (var adj : sc.breakdown()) {
+            String sign = adj.delta() >= 0 ? "+" : "";
+            sb.append(String.format("    %s%-3d %s%n", sign, adj.delta(), adj.code()));
+        }
+        sb.append("\n");
+
+        sb.append("[6] DUAL-HASH (SHA-256 anty-duplikat)\n");
         sb.append("  barcode_hash:\n    ").append(shortHash(h.barcodeHash())).append("\n");
         sb.append("  receipt_fingerprint:\n    ").append(shortHash(h.receiptFingerprintHash())).append("\n");
         if (h.canonicalPayload() != null) {

@@ -60,3 +60,6 @@ kaucjusz:
     tesseract-command: tesseract
     max-receipt-age-days: 100
     max-future-days: 1
+    auto-approve-min-score: 75
+    reject-below-score: 30
+    fallback-reward-multiplier: 0.5

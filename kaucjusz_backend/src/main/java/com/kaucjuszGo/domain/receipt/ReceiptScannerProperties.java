@@ -3,6 +3,9 @@ package com.kaucjuszGo.domain.receipt;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.Getter;
 import lombok.Setter;
@@ -38,4 +41,16 @@ public class ReceiptScannerProperties {
 
     @Min(0)
     private int maxFutureDays = 1;
+
+    @Min(0)
+    @Max(100)
+    private int autoApproveMinScore = 75;
+
+    @Min(0)
+    @Max(100)
+    private int rejectBelowScore = 30;
+
+    @DecimalMin("0.0")
+    @DecimalMax("1.0")
+    private double fallbackRewardMultiplier = 0.5;
 }
