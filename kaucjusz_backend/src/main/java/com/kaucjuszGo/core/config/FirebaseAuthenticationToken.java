@@ -9,18 +9,24 @@ public class FirebaseAuthenticationToken extends AbstractAuthenticationToken {
     private final String uid;
     private final String email;
     private final String token;
+    private final String photoUrl;
 
-    public FirebaseAuthenticationToken(String uid, String email, String token,
+    public FirebaseAuthenticationToken(String uid, String email, String token, String photoUrl,
             Collection<? extends GrantedAuthority> authorities) {
         super(authorities);
         this.uid = uid;
         this.email = email;
         this.token = token;
+        this.photoUrl = photoUrl;
         setAuthenticated(true);
     }
 
     public String getEmail() {
         return email;
+    }
+
+    public String getPhotoUrl() {
+        return photoUrl;
     }
 
     @Override

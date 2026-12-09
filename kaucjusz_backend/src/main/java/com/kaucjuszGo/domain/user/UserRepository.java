@@ -13,7 +13,7 @@ import jakarta.persistence.LockModeType;
 public interface UserRepository extends JpaRepository<UserEntity, UUID> {
     public Optional<UserEntity> findUserByFirebaseUid(String firebaseId);
 
-    public boolean existsByNickname(String nickname);
+    boolean existsByFirebaseUid(String firebaseUid);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM UserEntity u WHERE u.id = :id")

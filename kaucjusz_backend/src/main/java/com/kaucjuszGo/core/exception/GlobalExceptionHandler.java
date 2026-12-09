@@ -31,4 +31,20 @@ public class GlobalExceptionHandler {
         problem.setProperty("code", "INVALID_POINT_OPERATION");
         return problem;
     }
+
+    @ExceptionHandler(UserNotRegisteredException.class)
+    public ProblemDetail handleUserNotRegistered(UserNotRegisteredException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setTitle("User not registered");
+        problem.setProperty("code", "USER_NOT_REGISTERED");
+        return problem;
+    }
+
+    @ExceptionHandler(UserAlreadyRegisteredException.class)
+    public ProblemDetail handleUserAlreadyExists(UserAlreadyRegisteredException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("User already exists");
+        problem.setProperty("code", "USER_ALREADY_EXISTS");
+        return problem;
+    }
 }

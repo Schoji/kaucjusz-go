@@ -26,4 +26,9 @@ public class FirebaseUserService {
         }
         throw new IllegalStateException("Brak autoryzacji Firebase w kontekście!");
     }
+
+    public String getCurrentUserPhotoUrl() {
+        FirebaseAuthenticationToken auth = getAuthentication();
+        return auth.getPhotoUrl();
+    }
 }

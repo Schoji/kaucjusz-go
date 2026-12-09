@@ -46,8 +46,10 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
         if (devMode && token.startsWith("dev-")) {
             String mockUid = token; // Np. "dev-user-1"
             String mockEmail = token + "@kaucjusz.pl";
+            String mockPhotoUrl = null;
             List<GrantedAuthority> authorities = Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"));
-            FirebaseAuthenticationToken devAuth = new FirebaseAuthenticationToken(mockUid, mockEmail, token, authorities);
+            FirebaseAuthenticationToken devAuth = new FirebaseAuthenticationToken(mockUid, mockEmail, token,
+                    mockPhotoUrl, authorities);
             SecurityContextHolder.getContext().setAuthentication(devAuth);
             filterChain.doFilter(request, response);
             return;
@@ -57,9 +59,10 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
             FirebaseToken decodedToken = firebaseAuth.verifyIdToken(token);
             String uid = decodedToken.getUid();
             String email = decodedToken.getEmail();
+            String photoUrl = decodedToken.getPicture();
 
             List<GrantedAuthority> authorities = Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"));
-            FirebaseAuthenticationToken authentication = new FirebaseAuthenticationToken(uid, email, token,
+            FirebaseAuthenticationToken authentication = new FirebaseAuthenticationToken(uid, email, token, photoUrl,
                     authorities);
             SecurityContextHolder.getContext().setAuthentication(authentication);
 

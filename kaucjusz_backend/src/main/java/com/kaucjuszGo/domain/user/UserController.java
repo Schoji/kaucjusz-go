@@ -2,37 +2,43 @@ package com.kaucjuszGo.domain.user;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.kaucjuszGo.domain.user.dto.UpdateUserRequestDto;
+import com.kaucjuszGo.domain.user.dto.UserProfileResponseDto;
+import com.kaucjuszGo.domain.user.dto.UserRegisterRequestDto;
+
+import jakarta.validation.Valid;
+
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
     private final UserService userService;
-    private final FirebaseUserService firebaseUserService;
 
-    public UserController(UserService userService, FirebaseUserService firebaseUserService) {
+    public UserController(UserService userService) {
         this.userService = userService;
-        this.firebaseUserService = firebaseUserService;
     }
 
     @PostMapping("/sync")
-    public ResponseEntity<UserSyncResponseDto> syncUser(
-            @RequestBody UserSyncRequestDto userRequest) {
+    public ResponseEntity<UserProfileResponseDto> syncUser() {
+        UserProfileResponseDto response = userService.syncUser();
+        return new ResponseEntity<UserProfileResponseDto>(response, HttpStatus.OK);
+    }
 
-        String firebaseUserId = firebaseUserService.getCurrentUserId();
-        String email = firebaseUserService.getCurrentUserEmail();
+    @PostMapping("/register")
+    public ResponseEntity<UserProfileResponseDto> registerUser(@Valid @RequestBody UserRegisterRequestDto request) {
+        UserProfileResponseDto response = userService.registerUser(request);
+        return new ResponseEntity<UserProfileResponseDto>(response, HttpStatus.CREATED);
+    }
 
-        UserSyncResponseDto response = userService.syncUser(firebaseUserId, userRequest.getNickname(), email,
-                userRequest.getRegion());
-
-        if (response.getIsNewUser()) {
-            return new ResponseEntity<>(response, HttpStatus.CREATED);
-        } else {
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        }
+    @PatchMapping("/me")
+    public ResponseEntity<UserProfileResponseDto> updateUser(@Valid @RequestBody UpdateUserRequestDto request) {
+        UserProfileResponseDto response = userService.updateCurrentUser(request);
+        return new ResponseEntity<UserProfileResponseDto>(response, HttpStatus.OK);
     }
 
 }

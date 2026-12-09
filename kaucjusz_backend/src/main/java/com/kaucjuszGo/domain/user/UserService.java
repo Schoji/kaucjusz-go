@@ -2,13 +2,19 @@ package com.kaucjuszGo.domain.user;
 
 import java.util.UUID;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.kaucjuszGo.core.exception.UserAlreadyRegisteredException;
+import com.kaucjuszGo.core.exception.UserNotRegisteredException;
 import com.kaucjuszGo.domain.pet.PetEntity;
+import com.kaucjuszGo.domain.user.dto.UpdateUserRequestDto;
+import com.kaucjuszGo.domain.user.dto.UserProfileResponseDto;
+import com.kaucjuszGo.domain.user.dto.UserRegisterRequestDto;
 
 @Service
 public class UserService {
@@ -20,55 +26,102 @@ public class UserService {
         this.firebaseUserService = firebaseUserService;
     }
 
+    private String normalizeAndValidate(String value, int min, int max, String fieldName) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, fieldName + " cannot be empty");
+        }
+
+        String normalizedValue = value.trim();
+
+        if (normalizedValue.length() < min || normalizedValue.length() > max) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    fieldName + " must be between " + min + " and " + max + " characters");
+        }
+
+        return normalizedValue;
+    }
+
     public UserEntity getCurrentUser() {
         String firebaseUid = firebaseUserService.getCurrentUserId();
 
         UserEntity user = userRepository.findUserByFirebaseUid(firebaseUid)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found in database"));
+                .orElseThrow(() -> new UserNotRegisteredException("User not found in database"));
+
+        if (user.getDeletedAt() != null) {
+            throw new UserNotRegisteredException("User account is deleted");
+        }
 
         return user;
     }
 
+    @Transactional(readOnly = true)
+    public UserProfileResponseDto syncUser() {
+
+        UserEntity userEntity = getCurrentUser();
+
+        String photoUrl = firebaseUserService.getCurrentUserPhotoUrl();
+
+        return UserProfileResponseDto.fromEntity(userEntity, photoUrl);
+    }
+
     @Transactional
-    public UserSyncResponseDto syncUser(String firebaseUserId, String nickname, String email, String region) {
-        UserEntity userEntity = userRepository.findUserByFirebaseUid(firebaseUserId).orElse(null);
+    public UserProfileResponseDto registerUser(UserRegisterRequestDto requestDto) {
 
-        UserSyncResponseDto userDto = new UserSyncResponseDto();
+        String firebaseUid = firebaseUserService.getCurrentUserId();
+        String email = firebaseUserService.getCurrentUserEmail();
+        String photoUrl = firebaseUserService.getCurrentUserPhotoUrl();
 
-        if (userEntity == null) {
-            if (userRepository.existsByNickname(nickname)) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT, "Nickname is already taken");
-            }
-
-            userEntity = new UserEntity();
-            userEntity.setFirebaseId(firebaseUserId);
-            userEntity.setNickname(nickname);
-            userEntity.setEmail(email);
-            userEntity.setRegion(region);
-
-            PetEntity petEntity = new PetEntity();
-            petEntity.setUser(userEntity);
-            userEntity.setPet(petEntity);
-
-            userRepository.save(userEntity);
-
-            userDto.setIsNewUser(true);
-
-        } else {
-            userDto.setIsNewUser(false);
+        if (userRepository.existsByFirebaseUid(firebaseUid)) {
+            throw new UserAlreadyRegisteredException(
+                    "User with this Firebase ID already exists");
         }
 
-        userDto.setId(userEntity.getId());
-        userDto.setFirebaseUid(userEntity.getFirebaseId());
-        userDto.setEmail(userEntity.getEmail());
-        userDto.setNickname(userEntity.getNickname());
-        userDto.setRegion(userEntity.getRegion());
-        userDto.setCurrentPoints(userEntity.getCurrentPoints());
-        userDto.setLifetimePoints(userEntity.getLifetimePoints());
-        userDto.setCurrentStreak(userEntity.getCurrentStreak());
+        if (email == null || email.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is required");
+        }
 
-        return userDto;
+        String nickname = normalizeAndValidate(requestDto.getNickname(), 1, 50, "Nickname");
+        String region = normalizeAndValidate(requestDto.getRegion(), 1, 50, "Region");
+
+        UserEntity userEntity = new UserEntity();
+        userEntity.setFirebaseUid(firebaseUid);
+        userEntity.setEmail(email);
+        userEntity.setNickname(nickname);
+        userEntity.setRegion(region);
+
+        PetEntity petEntity = new PetEntity();
+        petEntity.setUser(userEntity);
+
+        userEntity.setPet(petEntity);
+
+        try {
+            userRepository.saveAndFlush(userEntity);
+        } catch (DataIntegrityViolationException e) {
+            throw new UserAlreadyRegisteredException("Error saving user to database");
+        }
+
+        return UserProfileResponseDto.fromEntity(userEntity, photoUrl);
+
+    }
+
+    @Transactional
+    public UserProfileResponseDto updateCurrentUser(UpdateUserRequestDto request) {
+        UserEntity userEntity = getCurrentUser();
+
+        if (request.getNickname() != null) {
+            String nickname = normalizeAndValidate(request.getNickname(), 1, 50, "Nickname");
+            userEntity.setNickname(nickname);
+        }
+
+        if (request.getRegion() != null) {
+            String region = normalizeAndValidate(request.getRegion(), 1, 50, "Region");
+            userEntity.setRegion(region);
+        }
+
+        userRepository.saveAndFlush(userEntity);
+
+        String photoUrl = firebaseUserService.getCurrentUserPhotoUrl();
+        return UserProfileResponseDto.fromEntity(userEntity, photoUrl);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
