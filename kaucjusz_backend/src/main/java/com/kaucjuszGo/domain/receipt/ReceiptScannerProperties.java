@@ -26,4 +26,8 @@ public class ReceiptScannerProperties {
     private int maxOcrAmountDiffGrosze = 0;
 
     private boolean shadowMode = false;
+
+    private boolean ocrEnabled = true;
+
+    private String tesseractCommand = "tesseract";
 }

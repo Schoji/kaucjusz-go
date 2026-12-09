@@ -59,6 +59,25 @@ class AmountRegionCropperTest {
         assertTrue(prepared.averageLuminance() >= 128.0);
     }
 
+    @Test
+    void shouldFineDeskewTiltedBarcodeBeforeCropping() throws Exception {
+        BufferedImage receipt = createSyntheticReceipt("9866109025441179223250902706", "PLN 27.00", true);
+        BufferedImage tilted = BarcodeOnlyReceiptReader.rotateImage(receipt, -12);
+        RawReceiptExtraction extraction = decode(tilted);
+
+        assertNotNull(extraction.barcodeBounds());
+
+        AmountRegionCropper.AlignedBarcodeCrop alignedCrop =
+                cropper.locateAndCropAboveBarcode(tilted, extraction.barcodeBounds());
+
+        assertNotNull(alignedCrop);
+        assertTrue(alignedCrop.rawCrop().getWidth() > 100);
+        assertTrue(alignedCrop.rawCrop().getHeight() > 20);
+        // Albo ZXing trafil dokladnie w kat, albo deskew doprostowal resztke przechyłu
+        double totalRotation = extraction.barcodeBounds().rotationDegrees() + alignedCrop.appliedDeskewDegrees();
+        assertTrue(Math.abs(totalRotation - 12.0) < 4.0, "Expected total rotation ~12 deg, got " + totalRotation);
+    }
+
     private RawReceiptExtraction decode(BufferedImage image) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ImageIO.write(image, "png", out);
