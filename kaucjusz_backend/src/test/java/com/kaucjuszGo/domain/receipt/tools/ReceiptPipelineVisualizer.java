@@ -57,12 +57,12 @@ public class ReceiptPipelineVisualizer extends JFrame {
     private final ImagePanel alignedPanel = new ImagePanel();
     private final ImagePanel rawCropPanel = new ImagePanel();
     private final ImagePanel preparedCropPanel = new ImagePanel();
-    private final ImagePanel fullStripPanel = new ImagePanel();
-    private final JTextArea fullOcrTextArea = new JTextArea();
     private final JLabel cropTransformLabel = new JLabel(" ");
 
     private final JLabel statusBadge = new JLabel("...", SwingConstants.CENTER);
     private final JTextArea detailsArea = new JTextArea();
+    private final JButton showFullOcrBtn = new JButton("Pokaz surowy tekst pelnego OCR...");
+    private PhotoStageData currentData;
 
     private record PhotoStageData(
             String fileName,
@@ -70,7 +70,6 @@ public class ReceiptPipelineVisualizer extends JFrame {
             BufferedImage alignedWithBoxes,
             BufferedImage rawCrop,
             PreparedOcrRegion preparedCrop,
-            BufferedImage fullReceiptStrip,
             double appliedDeskewDegrees,
             ReceiptAnalysisResult result
     ) {}
@@ -176,17 +175,9 @@ public class ReceiptPipelineVisualizer extends JFrame {
 
         main.add(wrapCard("1. ORYGINALNY PARAGON (wejscie z telefonu)", originalPanel));
 
-        JPanel middle = new JPanel(new GridBagLayout());
-        middle.setOpaque(false);
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.gridx = 0;
-        gbc.fill = GridBagConstraints.BOTH;
-        gbc.weightx = 1.0;
-
-        gbc.gridy = 0;
-        gbc.weighty = 0.54;
-        gbc.insets = new Insets(0, 0, 8, 0);
-        middle.add(wrapCard("2. ZBLIZENIE: KOD I KWOTA (ziel=kod, nieb=kwota, pomar=pas OCR)", alignedPanel), gbc);
+        JPanel zoomCard = wrapCard("2. ZBLIZENIE: KOD I KWOTA (ziel=kod, nieb=kwota, pomar=pas OCR)", alignedPanel);
+        zoomCard.setMinimumSize(new Dimension(200, 200));
+        zoomCard.setPreferredSize(new Dimension(420, 400));
 
         JPanel ocrSteps = new JPanel();
         ocrSteps.setLayout(new BoxLayout(ocrSteps, BoxLayout.Y_AXIS));
@@ -213,30 +204,18 @@ public class ReceiptPipelineVisualizer extends JFrame {
         ocrSteps.add(cropTransformLabel);
         ocrSteps.add(preparedCropPanel);
 
-        fullOcrTextArea.setEditable(false);
-        fullOcrTextArea.setFont(new Font("Consolas", Font.PLAIN, 11));
-        fullOcrTextArea.setBackground(new Color(248, 250, 253));
-        fullOcrTextArea.setLineWrap(true);
-        fullOcrTextArea.setWrapStyleWord(true);
-        fullOcrTextArea.setBorder(new EmptyBorder(6, 6, 6, 6));
+        JPanel ocrCard = wrapCard("3. WYCINEK PASKA KWOTY (AmountRegionCropper)", ocrSteps);
+        ocrCard.setMinimumSize(new Dimension(200, 180));
+        ocrCard.setPreferredSize(new Dimension(420, 340));
 
-        JPanel fullOcrTab = new JPanel(new GridLayout(1, 2, 8, 0));
-        fullOcrTab.setBackground(Color.WHITE);
-        fullOcrTab.setBorder(new EmptyBorder(6, 6, 6, 6));
-        fullOcrTab.add(fullStripPanel);
-        fullOcrTab.add(new JScrollPane(fullOcrTextArea));
+        JSplitPane middleSplit = new JSplitPane(JSplitPane.VERTICAL_SPLIT, zoomCard, ocrCard);
+        middleSplit.setResizeWeight(0.55);
+        middleSplit.setDividerLocation(410);
+        middleSplit.setDividerSize(6);
+        middleSplit.setBorder(null);
+        middleSplit.setOpaque(false);
 
-        JTabbedPane ocrTabs = new JTabbedPane();
-        ocrTabs.setFont(new Font("SansSerif", Font.BOLD, 11));
-        ocrTabs.addTab("Pasek kwoty (Otsu + BFS)", ocrSteps);
-        ocrTabs.addTab("Pelny OCR (skad data / siec / maszyna)", fullOcrTab);
-
-        gbc.gridy = 1;
-        gbc.weighty = 0.46;
-        gbc.insets = new Insets(0, 0, 0, 0);
-        middle.add(wrapCard("3. WYCINKI POD TESSERACT OCR (kliknij zakladki)", ocrTabs), gbc);
-
-        main.add(middle);
+        main.add(middleSplit);
 
         JPanel rightContent = new JPanel(new BorderLayout(0, 10));
         rightContent.setBackground(Color.WHITE);
@@ -254,8 +233,13 @@ public class ReceiptPipelineVisualizer extends JFrame {
         detailsArea.setLineWrap(true);
         detailsArea.setWrapStyleWord(true);
 
+        styleButton(showFullOcrBtn);
+        showFullOcrBtn.setEnabled(false);
+        showFullOcrBtn.addActionListener(e -> openFullOcrDialog());
+
         rightContent.add(statusBadge, BorderLayout.NORTH);
         rightContent.add(new JScrollPane(detailsArea), BorderLayout.CENTER);
+        rightContent.add(showFullOcrBtn, BorderLayout.SOUTH);
 
         main.add(wrapCard("4. WYNIK ANALIZY (ZXing + Tesseract OCR + Parser + Reguly)", rightContent));
         return main;
@@ -389,7 +373,6 @@ public class ReceiptPipelineVisualizer extends JFrame {
             BufferedImage alignedWithBoxes = null;
             BufferedImage rawCrop = null;
             PreparedOcrRegion prepared = null;
-            BufferedImage fullStrip = null;
             double appliedDeskew = 0.0;
 
             if (original != null && bounds != null && bounds.width() > 0) {
@@ -397,7 +380,6 @@ public class ReceiptPipelineVisualizer extends JFrame {
                 if (alignedCrop != null) {
                     rawCrop = alignedCrop.rawCrop();
                     prepared = cropper.prepareRegionForOcr(rawCrop);
-                    fullStrip = cropper.cropFullReceiptStrip(alignedCrop);
                     alignedWithBoxes = drawOverlayBoxes(alignedCrop);
                     appliedDeskew = alignedCrop.appliedDeskewDegrees();
                 }
@@ -409,7 +391,6 @@ public class ReceiptPipelineVisualizer extends JFrame {
                     alignedWithBoxes,
                     rawCrop,
                     prepared,
-                    fullStrip,
                     appliedDeskew,
                     result
             );
@@ -439,15 +420,12 @@ public class ReceiptPipelineVisualizer extends JFrame {
             cropTransformLabel.setText("B) Brak przygotowanego wycinka OCR:");
         }
 
+        this.currentData = data;
         var pr = data.result().parsedReceipt();
         var ext = data.result().extraction();
         var h = data.result().hashes();
 
-        fullStripPanel.setImage(data.fullReceiptStrip(), "Brak wycinka calego paragonu");
-        fullOcrTextArea.setText(ext.hasFullReceiptOcrText()
-                ? "--- SUROWY TEKST Z TESSERACT (PELNY PARAGON) ---\n\n" + ext.fullReceiptOcrText()
-                : "(brak tekstu z pelnego OCR)");
-        fullOcrTextArea.setCaretPosition(0);
+        showFullOcrBtn.setEnabled(ext.hasFullReceiptOcrText());
 
         statusBadge.setText(pr.status().name() + "  |  " + pr.operator().name());
         statusBadge.setBackground(switch (pr.status()) {
@@ -510,6 +488,45 @@ public class ReceiptPipelineVisualizer extends JFrame {
 
         detailsArea.setText(sb.toString());
         detailsArea.setCaretPosition(0);
+    }
+
+    private void openFullOcrDialog() {
+        if (currentData == null || !currentData.result().extraction().hasFullReceiptOcrText()) {
+            return;
+        }
+        var ext = currentData.result().extraction();
+        var pr = currentData.result().parsedReceipt();
+
+        JTextArea textArea = new JTextArea(ext.fullReceiptOcrText());
+        textArea.setEditable(false);
+        textArea.setFont(new Font("Consolas", Font.PLAIN, 13));
+        textArea.setBackground(new Color(248, 250, 253));
+        textArea.setBorder(new EmptyBorder(10, 12, 10, 12));
+        textArea.setCaretPosition(0);
+
+        JLabel summary = new JLabel(String.format(
+                "Wyciagniete z OCR: siec=%s | wydruk=%s | wazny do=%s | maszyna=%s | bon=%s",
+                ext.ocrDetectedOperator() != null ? ext.ocrDetectedOperator() : "-",
+                ext.printedDate() != null ? ext.printedDate() : "-",
+                ext.validUntilDate() != null ? ext.validUntilDate() : "-",
+                ext.machineId() != null ? ext.machineId() : "-",
+                pr.voucherNumber() != null ? pr.voucherNumber() : "-"
+        ));
+        summary.setFont(new Font("SansSerif", Font.BOLD, 12));
+        summary.setForeground(new Color(25, 75, 150));
+        summary.setBorder(new EmptyBorder(0, 0, 8, 0));
+
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setPreferredSize(new Dimension(640, 520));
+        panel.add(summary, BorderLayout.NORTH);
+        panel.add(new JScrollPane(textArea), BorderLayout.CENTER);
+
+        JOptionPane.showMessageDialog(
+                this,
+                panel,
+                "Surowy tekst pelnego OCR — " + currentData.fileName(),
+                JOptionPane.PLAIN_MESSAGE
+        );
     }
 
     private static String formatDateWithSource(LocalDate finalDate, LocalDate ocrDate) {
