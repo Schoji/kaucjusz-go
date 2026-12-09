@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.Test;
 
 import com.kaucjuszGo.domain.receipt.ReceiptScanStatus;
@@ -130,5 +132,40 @@ class ReceiptHasherTest {
 
         assertNull(result.barcodeHash());
         assertNull(result.receiptFingerprintHash());
+    }
+
+    @Test
+    void shouldIncludeV2MetadataInCanonicalFingerprintPayload() {
+        var withMeta = new ParsedReceipt(
+                RetailOperator.LIDL,
+                ReceiptScanStatus.ZAAKCEPTOWANY,
+                "201000702189501691150423",
+                18950,
+                70,
+                19020,
+                LocalDate.of(2026, 10, 20),
+                null,
+                "TOMRA-9",
+                null,
+                "606657-90360000-14081-00"
+        );
+        var withoutMeta = new ParsedReceipt(
+                RetailOperator.LIDL,
+                ReceiptScanStatus.ZAAKCEPTOWANY,
+                "201000702189501691150423",
+                18950,
+                70,
+                19020
+        );
+
+        DualHashResult metaResult = hasher.computeHashes(withMeta);
+        DualHashResult plainResult = hasher.computeHashes(withoutMeta);
+
+        assertEquals(plainResult.barcodeHash(), metaResult.barcodeHash());
+        assertNotEquals(plainResult.receiptFingerprintHash(), metaResult.receiptFingerprintHash());
+        assertEquals(
+                "LIDL|201000702189501691150423|18950|70|19020|NULL|NULL|2026-10-20|NULL|TOMRA-9|NULL|606657-90360000-14081-00",
+                metaResult.canonicalPayload()
+        );
     }
 }

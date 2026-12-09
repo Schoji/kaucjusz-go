@@ -14,7 +14,7 @@ import com.kaucjuszGo.domain.receipt.reader.RawReceiptExtraction;
 public class DinoStokrotkaReceiptParser implements ReceiptParser {
 
     private static final Pattern DINO_STOKROTKA_BARCODE_PATTERN =
-            Pattern.compile("^(980377|980977)\\d{5}791\\d{6}(\\d{5})\\d{3}$");
+            Pattern.compile("^(980377|980977)(\\d{5})791\\d{6}(\\d{5})\\d{3}$");
 
     @Override
     public boolean supports(RawReceiptExtraction extraction) {
@@ -45,7 +45,8 @@ public class DinoStokrotkaReceiptParser implements ReceiptParser {
             );
         }
 
-        int depositGrosze = Integer.parseInt(matcher.group(2));
+        String voucherNumber = matcher.group(2);
+        int depositGrosze = Integer.parseInt(matcher.group(3));
 
         ReceiptScanStatus status = depositGrosze > 0
                 ? ReceiptScanStatus.ZAAKCEPTOWANY
@@ -57,7 +58,12 @@ public class DinoStokrotkaReceiptParser implements ReceiptParser {
                 barcode,
                 depositGrosze,
                 0,
-                depositGrosze
+                depositGrosze,
+                null,
+                null,
+                null,
+                null,
+                voucherNumber
         );
     }
 }

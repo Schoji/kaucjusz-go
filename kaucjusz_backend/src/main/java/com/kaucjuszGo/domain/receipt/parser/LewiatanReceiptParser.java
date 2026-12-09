@@ -60,6 +60,8 @@ public class LewiatanReceiptParser implements ReceiptParser {
             );
         }
 
+        String storeId = matcher.group(1);
+        LocalDate printedDate = parseDate(matcher.group(2));
         int depositGrosze = Integer.parseInt(matcher.group(3));
 
         ReceiptScanStatus status = depositGrosze > 0
@@ -72,16 +74,25 @@ public class LewiatanReceiptParser implements ReceiptParser {
                 barcode,
                 depositGrosze,
                 0,
-                depositGrosze
+                depositGrosze,
+                printedDate,
+                null,
+                null,
+                storeId,
+                null
         );
     }
 
-    private static boolean isValidDate(String yymmdd) {
+    private static LocalDate parseDate(String yymmdd) {
         try {
             LocalDate parsed = LocalDate.parse(yymmdd, YYMMDD_FORMATTER);
-            return parsed.format(YYMMDD_FORMATTER).equals(yymmdd);
+            return parsed.format(YYMMDD_FORMATTER).equals(yymmdd) ? parsed : null;
         } catch (DateTimeParseException e) {
-            return false;
+            return null;
         }
+    }
+
+    private static boolean isValidDate(String yymmdd) {
+        return parseDate(yymmdd) != null;
     }
 }

@@ -6,4 +6,8 @@ import java.util.Optional;
 public interface OcrEngine {
 
     Optional<String> recognizeText(BufferedImage image);
+
+    default Optional<String> recognizeFullText(BufferedImage image) {
+        return recognizeText(image);
+    }
 }

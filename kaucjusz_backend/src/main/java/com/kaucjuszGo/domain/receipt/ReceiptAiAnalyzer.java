@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.kaucjuszGo.domain.receipt.hash.ReceiptHasher;
@@ -15,6 +16,8 @@ import com.kaucjuszGo.domain.receipt.reader.RawReceiptExtraction;
 import com.kaucjuszGo.domain.receipt.reader.ReceiptReader;
 import com.kaucjuszGo.domain.receipt.rule.ReceiptRule;
 import com.kaucjuszGo.domain.receipt.rule.ReceiptRuleResult;
+import com.kaucjuszGo.domain.receipt.scoring.ReceiptConfidenceScorer;
+import com.kaucjuszGo.domain.receipt.scoring.ReceiptConfidenceScorer.ConfidenceScoreResult;
 
 @Service
 public class ReceiptAiAnalyzer {
@@ -25,6 +28,7 @@ public class ReceiptAiAnalyzer {
     private final List<ReceiptParser> receiptParsers;
     private final List<ReceiptRule> receiptRules;
     private final ReceiptHasher receiptHasher;
+    private final ReceiptConfidenceScorer confidenceScorer;
     private final ReceiptScannerProperties properties;
 
     public ReceiptAiAnalyzer(
@@ -34,10 +38,24 @@ public class ReceiptAiAnalyzer {
             ReceiptHasher receiptHasher,
             ReceiptScannerProperties properties
     ) {
+        this(receiptReader, receiptParsers, receiptRules, receiptHasher,
+                new ReceiptConfidenceScorer(properties), properties);
+    }
+
+    @Autowired
+    public ReceiptAiAnalyzer(
+            ReceiptReader receiptReader,
+            List<ReceiptParser> receiptParsers,
+            List<ReceiptRule> receiptRules,
+            ReceiptHasher receiptHasher,
+            ReceiptConfidenceScorer confidenceScorer,
+            ReceiptScannerProperties properties
+    ) {
         this.receiptReader = receiptReader;
         this.receiptParsers = receiptParsers;
         this.receiptRules = receiptRules;
         this.receiptHasher = receiptHasher;
+        this.confidenceScorer = confidenceScorer;
         this.properties = properties;
     }
 
@@ -45,7 +63,8 @@ public class ReceiptAiAnalyzer {
             RawReceiptExtraction extraction,
             ParsedReceipt parsedReceipt,
             DualHashResult hashes,
-            List<ReceiptRuleResult> ruleResults
+            List<ReceiptRuleResult> ruleResults,
+            ConfidenceScoreResult confidenceScore
     ) {
         public ReceiptAnalysisResult {
             ruleResults = ruleResults == null ? List.of() : List.copyOf(ruleResults);
@@ -60,37 +79,35 @@ public class ReceiptAiAnalyzer {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No matching ReceiptParser configured"));
 
-        ParsedReceipt parsed = matchingParser.parse(extraction);
+        ParsedReceipt parsed = matchingParser.parse(extraction)
+                .mergeMetadata(
+                        extraction.printedDate(),
+                        extraction.validUntilDate(),
+                        extraction.machineId(),
+                        extraction.storeId(),
+                        extraction.voucherNumber()
+                );
 
         List<ReceiptRuleResult> ruleResults = receiptRules.stream()
                 .map(rule -> rule.evaluate(extraction, parsed))
                 .toList();
 
-        boolean anyFlagged = false;
         for (ReceiptRuleResult result : ruleResults) {
             if (!result.passed()) {
-                anyFlagged = true;
                 log.info("Receipt rule flagged [rule={}, reason={}, shadowMode={}]: {}",
                         result.ruleName(), result.reasonCode(), properties.isShadowMode(), result.details());
             }
         }
 
+        ConfidenceScoreResult scoreResult = confidenceScorer.evaluate(extraction, parsed, ruleResults);
+
         ParsedReceipt finalReceipt = parsed;
-        if (anyFlagged
-                && !properties.isShadowMode()
-                && parsed.status() == ReceiptScanStatus.ZAAKCEPTOWANY) {
-            finalReceipt = new ParsedReceipt(
-                    parsed.operator(),
-                    ReceiptScanStatus.DO_WERYFIKACJI,
-                    parsed.rawBarcode(),
-                    parsed.depositAmountGrosze(),
-                    parsed.nonDepositAmountGrosze(),
-                    parsed.totalAmountGrosze()
-            );
+        if (!properties.isShadowMode() && scoreResult.recommendedStatus() != parsed.status()) {
+            finalReceipt = parsed.withStatus(scoreResult.recommendedStatus());
         }
 
         DualHashResult hashes = receiptHasher.computeHashes(finalReceipt);
 
-        return new ReceiptAnalysisResult(extraction, finalReceipt, hashes, ruleResults);
+        return new ReceiptAnalysisResult(extraction, finalReceipt, hashes, ruleResults, scoreResult);
     }
 }

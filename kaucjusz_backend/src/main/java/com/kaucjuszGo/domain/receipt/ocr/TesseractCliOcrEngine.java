@@ -34,18 +34,32 @@ public class TesseractCliOcrEngine implements OcrEngine {
     }
 
     @Override
+    public Optional<String> recognizeFullText(BufferedImage image) {
+        if (image == null || !properties.isOcrEnabled()) {
+            return Optional.empty();
+        }
+
+        byte[] pngBytes = encodePng(image);
+        if (pngBytes == null) {
+            return Optional.empty();
+        }
+
+        String command = resolveTesseractCommand();
+        Optional<String> blockResult = runTesseract(command, pngBytes, "6", true);
+        if (blockResult.isPresent()) {
+            return blockResult;
+        }
+        return runTesseract(command, pngBytes, "3", true);
+    }
+
+    @Override
     public Optional<String> recognizeText(BufferedImage image) {
         if (image == null || !properties.isOcrEnabled()) {
             return Optional.empty();
         }
 
-        byte[] pngBytes;
-        try {
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            ImageIO.write(image, "png", baos);
-            pngBytes = baos.toByteArray();
-        } catch (IOException e) {
-            log.warn("Failed to encode OCR region as PNG", e);
+        byte[] pngBytes = encodePng(image);
+        if (pngBytes == null) {
             return Optional.empty();
         }
 
@@ -53,7 +67,7 @@ public class TesseractCliOcrEngine implements OcrEngine {
         String bestRawText = null;
 
         for (String psm : PSM_MODES) {
-            Optional<String> output = runTesseract(command, pngBytes, psm);
+            Optional<String> output = runTesseract(command, pngBytes, psm, false);
             if (output.isPresent() && !output.get().isBlank()) {
                 String text = output.get().trim();
                 if (bestRawText == null) {
@@ -69,7 +83,18 @@ public class TesseractCliOcrEngine implements OcrEngine {
         return Optional.ofNullable(bestRawText);
     }
 
-    private Optional<String> runTesseract(String command, byte[] pngBytes, String psm) {
+    private byte[] encodePng(BufferedImage image) {
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            ImageIO.write(image, "png", baos);
+            return baos.toByteArray();
+        } catch (IOException e) {
+            log.warn("Failed to encode OCR region as PNG", e);
+            return null;
+        }
+    }
+
+    private Optional<String> runTesseract(String command, byte[] pngBytes, String psm, boolean preserveNewlines) {
         ProcessBuilder pb = new ProcessBuilder(
                 command,
                 "stdin",
@@ -98,7 +123,10 @@ public class TesseractCliOcrEngine implements OcrEngine {
                 return Optional.empty();
             }
 
-            String text = new String(stdoutBytes, StandardCharsets.UTF_8).replaceAll("\\s+", " ").trim();
+            String raw = new String(stdoutBytes, StandardCharsets.UTF_8);
+            String text = preserveNewlines
+                    ? raw.replace("\r\n", "\n").replaceAll("[ \\t]+", " ").trim()
+                    : raw.replaceAll("\\s+", " ").trim();
             return text.isEmpty() ? Optional.empty() : Optional.of(text);
         } catch (IOException e) {
             log.warn("Tesseract CLI not available (command='{}'): {}", command, e.getMessage());

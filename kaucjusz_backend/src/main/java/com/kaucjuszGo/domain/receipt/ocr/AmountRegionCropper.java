@@ -29,6 +29,10 @@ public class AmountRegionCropper {
     private static final int MIN_OCR_INPUT_HEIGHT_PX = 90;
     private static final int OCR_WHITE_BORDER_PX = 20;
     private static final int MIN_REMAINING_INK_PIXELS = 20;
+    private static final double FULL_STRIP_SIDE_PADDING_RATIO = 0.22;
+    private static final double FULL_STRIP_ABOVE_BARCODE_RATIO = 1.65;
+    private static final double FULL_STRIP_BELOW_BARCODE_RATIO = 2.40;
+    private static final int FULL_STRIP_MAX_WIDTH_PX = 850;
 
     public record PreparedOcrRegion(
             BufferedImage image,
@@ -303,6 +307,47 @@ public class AmountRegionCropper {
         BufferedImage withQuietZone = addWhiteBorder(binaryImg, OCR_WHITE_BORDER_PX);
 
         return new PreparedOcrRegion(withQuietZone, darkBanner, averageLuminance);
+    }
+
+    /**
+     * Wycina pionowy pas samego paragonu (naglowek sklepu + stopka z data/maszyna)
+     * na bazie juz wyprostowanego obrazu z kodem kreskowym, odcinajac tlo i sasiednie paragony.
+     */
+    public BufferedImage cropFullReceiptStrip(AlignedBarcodeCrop alignedCrop) {
+        if (alignedCrop == null || alignedCrop.alignedImage() == null) {
+            return null;
+        }
+        BufferedImage img = alignedCrop.alignedImage();
+        int bw = Math.max(20, alignedCrop.barcodeMaxX() - alignedCrop.barcodeMinX());
+
+        int padX = (int) Math.round(bw * FULL_STRIP_SIDE_PADDING_RATIO);
+        int x0 = clamp(alignedCrop.barcodeMinX() - padX, 0, img.getWidth() - 1);
+        int x1 = clamp(alignedCrop.barcodeMaxX() + padX, x0 + 1, img.getWidth());
+
+        int y0 = clamp(alignedCrop.barcodeTopY() - (int) Math.round(bw * FULL_STRIP_ABOVE_BARCODE_RATIO), 0, img.getHeight() - 1);
+        int y1 = clamp(alignedCrop.barcodeTopY() + (int) Math.round(bw * FULL_STRIP_BELOW_BARCODE_RATIO), y0 + 1, img.getHeight());
+
+        int w = x1 - x0;
+        int h = y1 - y0;
+        if (w < 40 || h < 40) {
+            return null;
+        }
+
+        BufferedImage strip = img.getSubimage(x0, y0, w, h);
+        int targetW = w > FULL_STRIP_MAX_WIDTH_PX ? FULL_STRIP_MAX_WIDTH_PX : w;
+        int targetH = w > FULL_STRIP_MAX_WIDTH_PX
+                ? Math.max(40, (int) Math.round((double) h * targetW / w))
+                : h;
+
+        BufferedImage gray = new BufferedImage(targetW, targetH, BufferedImage.TYPE_BYTE_GRAY);
+        Graphics2D g = gray.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(strip, 0, 0, targetW, targetH, null);
+        } finally {
+            g.dispose();
+        }
+        return gray;
     }
 
     private static BufferedImage scaleImage(BufferedImage src, int factor) {

@@ -4,6 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+
 import org.junit.jupiter.api.Test;
 
 import com.kaucjuszGo.domain.receipt.ReceiptScanStatus;
@@ -15,9 +20,12 @@ import com.kaucjuszGo.domain.receipt.reader.RawReceiptExtraction;
 class ReceiptRulesTest {
 
     private final ReceiptScannerProperties properties = new ReceiptScannerProperties();
+    private final Clock fixedClock = Clock.fixed(Instant.parse("2026-12-09T10:00:00Z"), ZoneOffset.UTC);
     private final HighAmountRule highAmountRule = new HighAmountRule(properties);
     private final AmountStepRule amountStepRule = new AmountStepRule(properties);
     private final OcrAmountMatchRule ocrAmountMatchRule = new OcrAmountMatchRule(properties);
+    private final ReceiptDateRule receiptDateRule = new ReceiptDateRule(properties, fixedClock);
+    private final OperatorConsistencyRule operatorConsistencyRule = new OperatorConsistencyRule();
 
     @Test
     void highAmountRuleShouldPassUpToConfiguredLimit() {
@@ -113,5 +121,66 @@ class ReceiptRulesTest {
 
         assertFalse(result.passed());
         assertEquals("OCR_AMOUNT_MISMATCH", result.reasonCode());
+    }
+
+    @Test
+    void receiptDateRuleShouldPassForRecentValidReceiptAndMissingDates() {
+        var recent = new ParsedReceipt(
+                RetailOperator.BIEDRONKA, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "9841206925861179284504101805", 1800, 0, 1800,
+                LocalDate.of(2026, 10, 24), LocalDate.of(2027, 2, 21), null, null, null
+        );
+        var noDate = new ParsedReceipt(
+                RetailOperator.DINO, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "9803770142779156695912550273", 12550, 0, 12550
+        );
+
+        assertTrue(receiptDateRule.evaluate(null, recent).passed());
+        assertTrue(receiptDateRule.evaluate(null, noDate).passed());
+    }
+
+    @Test
+    void receiptDateRuleShouldFlagOldFutureAndExpiredReceipts() {
+        var tooOld = new ParsedReceipt(
+                RetailOperator.LIDL, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "201005802016501240264859", 1650, 580, 2230,
+                LocalDate.of(2026, 1, 10), null, null, null, null
+        );
+        var inFuture = new ParsedReceipt(
+                RetailOperator.LIDL, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "201005802016501240264859", 1650, 580, 2230,
+                LocalDate.of(2026, 12, 20), null, null, null, null
+        );
+        var expired = new ParsedReceipt(
+                RetailOperator.BIEDRONKA, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "9841206925861179284504101805", 1800, 0, 1800,
+                LocalDate.of(2026, 10, 1), LocalDate.of(2026, 12, 1), null, null, null
+        );
+
+        assertEquals("RECEIPT_TOO_OLD", receiptDateRule.evaluate(null, tooOld).reasonCode());
+        assertEquals("RECEIPT_DATE_IN_FUTURE", receiptDateRule.evaluate(null, inFuture).reasonCode());
+        assertEquals("RECEIPT_EXPIRED", receiptDateRule.evaluate(null, expired).reasonCode());
+    }
+
+    @Test
+    void operatorConsistencyRuleShouldPassOnMatchAndFlagOnMismatch() {
+        var parsedLidl = new ParsedReceipt(
+                RetailOperator.LIDL, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "201005802016501240264859", 1650, 580, 2230
+        );
+        var matchingOcr = new RawReceiptExtraction(
+                "201005802016501240264859", "CODE_128", null, 2230, "PLN 22.30",
+                "Lidl sp. z o.o.", RetailOperator.LIDL, null, null, null, null, null
+        );
+        var mismatchedOcr = new RawReceiptExtraction(
+                "201005802016501240264859", "CODE_128", null, 2230, "PLN 22.30",
+                "Biedronka Jeronimo Martins", RetailOperator.BIEDRONKA, null, null, null, null, null
+        );
+
+        assertTrue(operatorConsistencyRule.evaluate(matchingOcr, parsedLidl).passed());
+
+        ReceiptRuleResult mismatch = operatorConsistencyRule.evaluate(mismatchedOcr, parsedLidl);
+        assertFalse(mismatch.passed());
+        assertEquals("OPERATOR_MISMATCH", mismatch.reasonCode());
     }
 }
