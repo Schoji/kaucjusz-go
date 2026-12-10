@@ -38,6 +38,9 @@ public class PetEntity {
     @JoinColumn(name = "user_id", unique = true, nullable = false)
     private UserEntity user;
 
+    @Column(name = "name", nullable = false, length = 50)
+    private String name = "Kaucjusz";
+
     @Column(name = "level", nullable = false)
     private Integer level = 1;
 
@@ -64,6 +67,9 @@ public class PetEntity {
 
     @PrePersist
     protected void prePersist() {
+        if (name == null || name.isBlank()) {
+            name = "Kaucjusz";
+        }
         if (rngSeed == null || rngSeed.isBlank()){
             byte[] bytes = new byte[32];
             SECURE_RANDOM.nextBytes(bytes);

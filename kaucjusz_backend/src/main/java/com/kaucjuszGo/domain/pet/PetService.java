@@ -21,6 +21,7 @@ import com.kaucjuszGo.domain.pet.dto.PetSyncRejectionReason;
 import com.kaucjuszGo.domain.pet.dto.PetSyncRequestDto;
 import com.kaucjuszGo.domain.pet.dto.PetSyncResponseDto;
 import com.kaucjuszGo.domain.pet.dto.RejectedPetOperationDto;
+import com.kaucjuszGo.domain.pet.dto.UpdatePetRequestDto;
 import com.kaucjuszGo.domain.transaction.PointService;
 import com.kaucjuszGo.domain.transaction.TransactionType;
 import com.kaucjuszGo.domain.transaction.dto.PointsBalanceDto;
@@ -143,12 +144,27 @@ public class PetService {
         return buildPetStateResponse(pet, serverNow);
     }
 
+    @Transactional 
+    public PetStateResponseDto updateCurrentUserPet(UpdatePetRequestDto request){
+        UserEntity user = userService.getActiveUserForUpdate(userService.getCurrentUser().getId());
+        PetEntity pet = petRepository.findByUserIdForUpdate(user.getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found"));
+        Instant serverNow = clock.instant().truncatedTo(ChronoUnit.SECONDS);
+
+        if (request.getName() != null && !request.getName().isBlank()){
+            pet.setName(request.getName());
+            petRepository.saveAndFlush(pet);
+        }
+
+        return buildPetStateResponse(pet, serverNow);
+    }
+
     private PetStateResponseDto buildPetStateResponse(PetEntity pet, Instant serverNow){
         PetCalculatedState calculated = petDecayCalculator.calculate(pet.getBaseHunger(), pet.getBaseMood(), pet.getLastInteractionAt(), serverNow);
         int xpToNextLevel = petLevelCalculator.requiredXpForNextLevel(pet.getLevel());
 
         PetStateResponseDto petStateResponseDto = new PetStateResponseDto();
 
+        petStateResponseDto.setName(pet.getName());
         petStateResponseDto.setLevel(pet.getLevel());
         petStateResponseDto.setExperience(pet.getExperience());
         petStateResponseDto.setBaseHunger(pet.getBaseHunger());

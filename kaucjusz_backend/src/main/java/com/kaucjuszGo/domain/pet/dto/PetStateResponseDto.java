@@ -12,6 +12,7 @@ import lombok.Setter;
 @Setter 
 @NoArgsConstructor
 public class PetStateResponseDto {
+    private String name;
     private Integer level;
     private Integer experience;
     private Integer xpToNextLevel;

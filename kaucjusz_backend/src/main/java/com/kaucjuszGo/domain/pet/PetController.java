@@ -2,6 +2,7 @@ package com.kaucjuszGo.domain.pet;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.kaucjuszGo.domain.pet.dto.PetStateResponseDto;
 import com.kaucjuszGo.domain.pet.dto.PetSyncRequestDto;
 import com.kaucjuszGo.domain.pet.dto.PetSyncResponseDto;
+import com.kaucjuszGo.domain.pet.dto.UpdatePetRequestDto;
 
 import jakarta.validation.Valid;
 
@@ -33,4 +35,8 @@ public class PetController {
         return ResponseEntity.ok(petService.syncActions(request));
     }
     
+    @PatchMapping
+    public ResponseEntity<PetStateResponseDto> updatePet(@RequestBody @Valid UpdatePetRequestDto request) {
+        return ResponseEntity.ok(petService.updateCurrentUserPet(request));
+    }
 }
