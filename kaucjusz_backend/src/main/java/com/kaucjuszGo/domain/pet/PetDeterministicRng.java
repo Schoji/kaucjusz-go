@@ -43,6 +43,10 @@ public class PetDeterministicRng {
     }
 
     public int applyVariance(int baseGain, String rngSeed, long actionSeq, String statName) {
+        return applyVariance(baseGain, rngSeed, actionSeq, statName, 0);
+    }
+
+        public int applyVariance(int baseGain, String rngSeed, long actionSeq, String statName, int bonusPercent) {
         if (baseGain < 0){
             throw new IllegalArgumentException();
         }
@@ -53,6 +57,6 @@ public class PetDeterministicRng {
 
         int percentDelta = calculatePercentDelta(rngSeed, actionSeq, statName);
 
-        return (baseGain * (100 + percentDelta) + 50) / 100;
+        return Math.max(0, (baseGain * (100 + percentDelta + bonusPercent) + 50) / 100);
     }
 }

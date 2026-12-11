@@ -49,6 +49,12 @@ kaucjusz:
     max-offline-hours: 48
     max-future-drift-seconds: 120
     max-sync-batch-size: 50
+    play-hunger-cost: 10
+    play-min-hunger: 15
+    play-base-mood-gain: 25
+    play-base-xp-gain: 5
+    feed-happy-mood-threshold: 70
+    feed-happy-bonus-percent: 10
   receipt:
     max-auto-approve-grosze: 15000
     deposit-unit-grosze: 50

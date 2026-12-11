@@ -66,4 +66,24 @@ public class PetProperties {
 
     @Min(1)
     private int maxSyncBatchSize = 50;
+
+    @Min(1)
+    private int playHungerCost = 10;
+
+    @Min(0)
+    private int playMinHunger = 15;
+
+    @Min(1)
+    private int playBaseMoodGain = 25;
+
+    @Min(1)
+    private int playBaseXpGain = 5;
+
+    @Min(0)
+    @Max(100)
+    private int feedHappyMoodThreshold = 70;
+
+    @Min(0)
+    @Max(100)
+    private int feedHappyBonusPercent = 10;
 }

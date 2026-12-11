@@ -26,6 +26,12 @@ public class PetConfigDto {
     private int maxOfflineHours;
     private int maxFutureDriftSeconds;
     private int maxSyncBatchSize;
+    private int playHungerCost;
+    private int playMinHunger;
+    private int playBaseMoodGain;
+    private int playBaseXpGain;
+    private int feedHappyMoodThreshold;
+    private int feedHappyBonusPercent;
 
     public static PetConfigDto from(PetProperties properties){
         PetConfigDto petConfigDto = new PetConfigDto();
@@ -46,6 +52,12 @@ public class PetConfigDto {
         petConfigDto.setMaxOfflineHours(properties.getMaxOfflineHours());
         petConfigDto.setMaxFutureDriftSeconds(properties.getMaxFutureDriftSeconds());
         petConfigDto.setMaxSyncBatchSize(properties.getMaxSyncBatchSize());
+        petConfigDto.setPlayHungerCost(properties.getPlayHungerCost());
+        petConfigDto.setPlayMinHunger(properties.getPlayMinHunger());
+        petConfigDto.setPlayBaseMoodGain(properties.getPlayBaseMoodGain());
+        petConfigDto.setPlayBaseXpGain(properties.getPlayBaseXpGain());
+        petConfigDto.setFeedHappyMoodThreshold(properties.getFeedHappyMoodThreshold());
+        petConfigDto.setFeedHappyBonusPercent(properties.getFeedHappyBonusPercent());
 
         return petConfigDto;
     }

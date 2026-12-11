@@ -94,31 +94,14 @@ public class PetService {
                
             PetCalculatedState calculated = petDecayCalculator.calculate(pet.getBaseHunger(), pet.getBaseMood(), lastInteraction, clientTs);
 
-            if (calculated.getCurrentHunger() >= 100){
-                rejectFrom(actions, i, PetSyncRejectionReason.PET_ALREADY_FULL, rejectedOperations);
+            PetSyncRejectionReason rejection = switch (action.getActionType()) {
+                case FEED -> applyFeed(user, pet, action, calculated, clientTs);
+                case PLAY -> applyPlay(pet, action, calculated, clientTs);
+            };
+            if (rejection != null) {
+                rejectFrom(actions, i, rejection, rejectedOperations);
                 break;
             }
-
-            if (user.getCurrentPoints() < properties.getFeedCostPoints()){
-                rejectFrom(actions, i, PetSyncRejectionReason.INSUFFICIENT_POINTS, rejectedOperations);
-                break;
-            }
-
-            pointService.spendPoints(currentUserId, properties.getFeedCostPoints() , TransactionType.FEED_PET);
-
-            int rngXp = petDeterministicRng.applyVariance(properties.getFeedBaseXpGain(), pet.getRngSeed(), action.getExpectedSeq(), PetDeterministicRng.STAT_XP);
-            int rngMood = petDeterministicRng.applyVariance(properties.getFeedBaseMoodGain(), pet.getRngSeed(), action.getExpectedSeq(), PetDeterministicRng.STAT_MOOD);
-            int rngHunger = petDeterministicRng.applyVariance(properties.getFeedBaseHungerGain(), pet.getRngSeed(), action.getExpectedSeq(), PetDeterministicRng.STAT_HUNGER);
-
-            PetLevelResult levelResult = petLevelCalculator.addExperience(pet.getLevel(), pet.getExperience(), rngXp);
-
-            pet.setBaseHunger(Math.min(100, calculated.getCurrentHunger() + rngHunger));
-
-            pet.setBaseMood(Math.min(100, calculated.getCurrentMood() + rngMood));
-            pet.setLastInteractionAt(clientTs);
-            pet.setLevel(levelResult.getLevel());
-            pet.setExperience(levelResult.getExperience());
-            pet.setActionSeq(pet.getActionSeq() + 1);
 
             ProcessedPetOperationEntity processedPetOperationEntity = new ProcessedPetOperationEntity();
             processedPetOperationEntity.setOperationId(opId);
@@ -192,6 +175,59 @@ public class PetService {
         dto.setOperationId(actions.get(j).getOperationId());
         dto.setReason(j == failedIndex ? reason : PetSyncRejectionReason.SEQUENCE_MISMATCH);
         rejected.add(dto);
+        }
     }
-}
+
+    
+    private PetSyncRejectionReason applyFeed(UserEntity user, PetEntity pet, PetSyncActionRequestDto action, PetCalculatedState calculated, Instant clientTs){
+        if (calculated.getCurrentHunger() >= 100){
+            return PetSyncRejectionReason.PET_ALREADY_FULL;
+        }
+
+        if (user.getCurrentPoints() < properties.getFeedCostPoints()){
+            return PetSyncRejectionReason.INSUFFICIENT_POINTS;
+        }
+
+        pointService.spendPoints(user.getId(), properties.getFeedCostPoints(), TransactionType.FEED_PET);
+
+        int happyBonus = calculated.getCurrentMood() >= properties.getFeedHappyMoodThreshold() ? properties.getFeedHappyBonusPercent() : 0;
+    
+        int rngXp = petDeterministicRng.applyVariance(properties.getFeedBaseXpGain(), pet.getRngSeed(), action.getExpectedSeq(), PetDeterministicRng.STAT_XP, happyBonus);
+        int rngMood = petDeterministicRng.applyVariance(properties.getFeedBaseMoodGain(), pet.getRngSeed(), action.getExpectedSeq(), PetDeterministicRng.STAT_MOOD);
+        int rngHunger = petDeterministicRng.applyVariance(properties.getFeedBaseHungerGain(), pet.getRngSeed(), action.getExpectedSeq(), PetDeterministicRng.STAT_HUNGER);
+        
+        PetLevelResult levelResult = petLevelCalculator.addExperience(pet.getLevel(), pet.getExperience(), rngXp);
+
+
+        pet.setLevel(levelResult.getLevel());
+        pet.setExperience(levelResult.getExperience());
+        pet.setBaseHunger(Math.min(100, calculated.getCurrentHunger() + rngHunger));
+        pet.setBaseMood(Math.min(100, calculated.getCurrentMood() + rngMood));
+        pet.setLastInteractionAt(clientTs);
+        pet.setActionSeq(pet.getActionSeq() + 1);
+
+        petRepository.saveAndFlush(pet);
+
+        return null;
+    }
+
+    private PetSyncRejectionReason applyPlay(PetEntity pet, PetSyncActionRequestDto action, PetCalculatedState calculated, Instant clientTs){
+        if (calculated.getCurrentMood() >= 100) return PetSyncRejectionReason.PET_ALREADY_HAPPY;
+        if (calculated.getCurrentHunger() < properties.getPlayMinHunger()) return PetSyncRejectionReason.PET_TOO_HUNGRY;
+
+        int rngXp = petDeterministicRng.applyVariance(properties.getPlayBaseXpGain(), pet.getRngSeed(), action.getExpectedSeq(), PetDeterministicRng.STAT_XP);
+        int rngMood = petDeterministicRng.applyVariance(properties.getPlayBaseMoodGain(), pet.getRngSeed(), action.getExpectedSeq(), PetDeterministicRng.STAT_MOOD);
+
+        PetLevelResult levelResult = petLevelCalculator.addExperience(pet.getLevel(), pet.getExperience(), rngXp);
+
+        pet.setLevel(levelResult.getLevel());
+        pet.setExperience(levelResult.getExperience());
+        pet.setBaseHunger(Math.max(0, calculated.getCurrentHunger() - properties.getPlayHungerCost()));
+        pet.setBaseMood(Math.min(100, calculated.getCurrentMood() + rngMood));
+        pet.setLastInteractionAt(clientTs);
+        pet.setActionSeq(pet.getActionSeq() + 1);
+
+        petRepository.saveAndFlush(pet);
+        return null;
+    }
 }
