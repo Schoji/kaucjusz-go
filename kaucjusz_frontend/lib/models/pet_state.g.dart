@@ -124,9 +124,11 @@ PetSyncResponse _$PetSyncResponseFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$PetSyncResponseToJson(PetSyncResponse instance) =>
     <String, dynamic>{
       'appliedOperationIds': instance.appliedOperationIds,
-      'rejectedOperations': instance.rejectedOperations,
-      'pet': instance.pet,
-      'balance': instance.balance,
+      'rejectedOperations': instance.rejectedOperations
+          .map((e) => e.toJson())
+          .toList(),
+      'pet': instance.pet.toJson(),
+      'balance': instance.balance.toJson(),
     };
 
 PetRejectedOperation _$PetRejectedOperationFromJson(

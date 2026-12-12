@@ -51,6 +51,38 @@ class PetState {
     required this.serverTime,
     required this.config,
   });
+
+  PetState copyWith({
+    int? level,
+    int? experience,
+    int? xpToNextLevel,
+    int? baseHunger,
+    int? baseMood,
+    DateTime? lastInteractionAt,
+    int? currentHunger,
+    int? currentMood,
+    Mood? moodState,
+    String? rngSeed,
+    int? actionSeq,
+    DateTime? serverTime,
+    PetConfig? config,
+  }) {
+    return PetState(
+      level: level ?? this.level,
+      experience: experience ?? this.experience,
+      xpToNextLevel: xpToNextLevel ?? this.xpToNextLevel,
+      baseHunger: baseHunger ?? this.baseHunger,
+      baseMood: baseMood ?? this.baseMood,
+      lastInteractionAt: lastInteractionAt ?? this.lastInteractionAt,
+      currentHunger: currentHunger ?? this.currentHunger,
+      currentMood: currentMood ?? this.currentMood,
+      moodState: moodState ?? this.moodState,
+      rngSeed: rngSeed ?? this.rngSeed,
+      actionSeq: actionSeq ?? this.actionSeq,
+      serverTime: serverTime ?? this.serverTime,
+      config: config ?? this.config,
+    );
+  }
 }
 
 @JsonSerializable()

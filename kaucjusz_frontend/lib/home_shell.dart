@@ -3,6 +3,9 @@ import 'package:kaucjusz_go/map/map_page.dart';
 import 'package:kaucjusz_go/pet/pet_page.dart';
 import 'package:kaucjusz_go/rank/rank_page.dart';
 import 'package:kaucjusz_go/receipt/receipt_page.dart';
+import 'package:kaucjusz_go/service/auth_service.dart';
+import 'package:kaucjusz_go/service/database_service.dart';
+import 'package:kaucjusz_go/service/kaucjusz_service.dart';
 import 'package:kaucjusz_go/service/user_service.dart';
 import 'package:kaucjusz_go/widgets/navigation_bar.dart';
 
@@ -34,7 +37,12 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
-    UserService().load();
+    UserService()
+        .load()
+        .onError<UserNotRegisteredException>((error, stackTrace) async {
+          await AuthService().signOut();
+        })
+        .then((_) => KaucjuszService().refresh());
   }
 
   @override

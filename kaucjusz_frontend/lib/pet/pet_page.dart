@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:kaucjusz_go/models/pet_state.dart';
 import 'package:kaucjusz_go/pet/widgets/floating_container.dart';
 import 'package:kaucjusz_go/pet/widgets/kaucjusz_sprites.dart';
 import 'package:kaucjusz_go/pet/widgets/stat_tile.dart';
@@ -48,6 +49,24 @@ class _PetPageState extends State<PetPage> {
     super.dispose();
   }
 
+  Future<void> onFeed() async {
+    try {
+      final reason = await KaucjuszService().feed();
+
+      if (reason != null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(reason.name)));
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Brak połączenia")));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
@@ -63,16 +82,21 @@ class _PetPageState extends State<PetPage> {
             SafeArea(
               child: Align(
                 alignment: const Alignment(0, -0.3),
-                child: Container(
-                  width: 372,
-                  height: 372,
-                  decoration: BoxDecoration(borderRadius: .circular(16)),
-                  clipBehavior: .antiAlias,
-                  child: Image.asset(
-                    gaplessPlayback: true,
+                child: DragTarget<PetActionType>(
+                  onAcceptWithDetails: (details) => onFeed(),
+                  builder: (context, candidateData, rejectedData) {
+                    return Container(
+                      width: 372,
+                      height: 372,
+                      decoration: BoxDecoration(borderRadius: .circular(16)),
+                      clipBehavior: .antiAlias,
+                      child: Image.asset(
+                        gaplessPlayback: true,
 
-                    KaucjuszSprites.path(pet.age, pet.mood!, pet.reaction),
-                  ),
+                        KaucjuszSprites.path(pet.age, pet.mood, pet.reaction),
+                      ),
+                    );
+                  },
                 ),
               ),
 
@@ -155,21 +179,35 @@ class _PetPageState extends State<PetPage> {
                     FloatingContainer(
                       children: [
                         StatTile(
-                          iconTile: SvgPicture.asset(
-                            "assets/rating_bottle_full.svg",
+                          iconTile: Draggable<PetActionType>(
+                            data: PetActionType.feed,
+                            feedback: SvgPicture.asset(
+                              "assets/rating_bottle_full.svg",
+                              height: 92,
+                            ),
+                            child: GestureDetector(
+                              onTap: onFeed,
+                              child: SvgPicture.asset(
+                                "assets/rating_bottle_full.svg",
+                              ),
+                            ),
                           ),
                           needTitle: "Najedzenie",
                           progressbarState: pet.fullness,
                           needDescription: "Przeciągnij butelkę na Kaucjusza",
-                          needSecondaryText: "-100 pkt",
+                          needSecondaryText:
+                              "-${pet.state?.config.feedCostPoints ?? 0} pkt",
                           iconRotation: -pi / 12,
                         ),
                         Divider(),
                         StatTile(
-                          iconTile: Icon(
-                            Icons.screen_rotation,
-                            size: 50,
-                            color: t.colorScheme.onSurfaceVariant,
+                          iconTile: GestureDetector(
+                            onTap: KaucjuszService().play,
+                            child: Icon(
+                              Icons.screen_rotation,
+                              size: 50,
+                              color: t.colorScheme.onSurfaceVariant,
+                            ),
                           ),
                           needTitle: "Zabawa",
                           progressbarState: pet.happiness,

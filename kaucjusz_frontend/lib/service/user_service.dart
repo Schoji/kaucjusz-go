@@ -1,7 +1,6 @@
-import 'dart:math';
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:kaucjusz_go/models/pet_state.dart';
 import 'package:kaucjusz_go/models/user_sync.dart';
 import 'package:kaucjusz_go/service/auth_service.dart';
 import 'package:kaucjusz_go/service/database_service.dart';
@@ -22,12 +21,15 @@ class UserService extends ChangeNotifier {
 
     if (user == null) return;
 
-    profile = await DatabaseService().syncUser(
-      user.displayName ??
-          user.email?.split("@")[0] ??
-          "Kaucjusz ${Random().nextInt(10000)}",
-      "Szczecin",
-    ); // TODO
+    profile = await DatabaseService().syncUser();
+    notifyListeners();
+  }
+
+  void updateBalance(PetBalance balance) {
+    profile = profile?.copyWith(
+      currentPoints: balance.currentPoints,
+      lifetimePoints: balance.lifetimePoints,
+    );
     notifyListeners();
   }
 

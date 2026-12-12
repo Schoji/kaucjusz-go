@@ -5,26 +5,46 @@ part 'user_sync.g.dart';
 @JsonSerializable()
 class UserSync {
   final String id;
-  final String firebaseUid;
   final String email;
   final String nickname;
   final String region;
   final int currentPoints;
   final int lifetimePoints;
   final int currentStreak;
-  final bool isNewUser;
+  final String? photoUrl;
 
   UserSync({
     required this.id,
-    required this.firebaseUid,
     required this.email,
     required this.nickname,
     required this.region,
     required this.currentPoints,
     required this.lifetimePoints,
     required this.currentStreak,
-    required this.isNewUser,
+    required this.photoUrl,
   });
+
+  UserSync copyWith({
+    String? id,
+    String? email,
+    String? nickname,
+    String? region,
+    String? photoUrl,
+    int? currentPoints,
+    int? lifetimePoints,
+    int? currentStreak,
+  }) {
+    return UserSync(
+      id: id ?? this.id,
+      email: email ?? this.email,
+      nickname: nickname ?? this.nickname,
+      region: region ?? this.region,
+      currentPoints: currentPoints ?? this.currentPoints,
+      lifetimePoints: lifetimePoints ?? this.lifetimePoints,
+      currentStreak: currentStreak ?? this.currentStreak,
+      photoUrl: photoUrl ?? this.photoUrl,
+    );
+  }
 
   factory UserSync.fromJson(Map<String, dynamic> json) =>
       _$UserSyncFromJson(json);

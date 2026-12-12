@@ -9,6 +9,16 @@ import 'package:kaucjusz_go/models/vending_machine_details.dart';
 import 'package:kaucjusz_go/service/auth_service.dart';
 import 'package:latlong2/latlong.dart';
 
+class UserNotRegisteredException implements Exception {
+  @override
+  String toString() => 'UserNotRegisteredException';
+}
+
+class UserAlreadyExistsException implements Exception {
+  @override
+  String toString() => 'UserAlreadyExistsException';
+}
+
 class DatabaseService {
   final String databaseUrl = "http://100.100.185.12:8085/api";
 
@@ -70,8 +80,26 @@ class DatabaseService {
     return Reviews.fromJson(data as Map<String, dynamic>);
   }
 
-  Future<UserSync> syncUser(String nickname, String region) async {
+  Future<UserSync> syncUser() async {
     final uri = Uri.parse("$databaseUrl/users/sync");
+
+    final response = await http.post(
+      uri,
+      headers: await _headers({"Content-Type": "application/json"}),
+    );
+
+    if (response.statusCode == 404) {
+      throw UserNotRegisteredException();
+    } else if (response.statusCode != 200) {
+      throw Exception("HTTP ${response.statusCode}: ${response.body}");
+    }
+
+    final data = jsonDecode(response.body);
+    return UserSync.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<UserSync> register(String nickname, String region) async {
+    final uri = Uri.parse("$databaseUrl/users/register");
 
     final response = await http.post(
       uri,
@@ -79,12 +107,29 @@ class DatabaseService {
       body: jsonEncode({"nickname": nickname, "region": region}),
     );
 
-    if (response.statusCode != 200 && response.statusCode != 201) {
+    if (response.statusCode == 409) {
+      throw UserAlreadyExistsException();
+    } else if (response.statusCode != 201) {
       throw Exception("HTTP ${response.statusCode}: ${response.body}");
-    } // todo: deal with 409
+    }
 
     final data = jsonDecode(response.body);
+
     return UserSync.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<void> patchUser(String? nickname, String? region) async {
+    final uri = Uri.parse("$databaseUrl/users/me");
+
+    final response = await http.post(
+      uri,
+      headers: await _headers({"Content-Type": "application/json"}),
+      body: jsonEncode({"nickname": nickname, "region": region}),
+    );
+
+    if (response.statusCode != 201) {
+      throw Exception("HTTP ${response.statusCode}: ${response.body}");
+    }
   }
 
   Future<PetState> getPet() async {

@@ -13,7 +13,7 @@ class StatTile extends StatelessWidget {
 
   final Widget iconTile;
   final String needTitle;
-  final double progressbarState;
+  final int progressbarState;
   final String needDescription;
   final String needSecondaryText;
   final double iconRotation;
@@ -55,7 +55,7 @@ class StatTile extends StatelessWidget {
                 ],
               ),
               LinearProgressIndicator(
-                value: progressbarState,
+                value: progressbarState / 100,
                 minHeight: 10,
                 borderRadius: BorderRadius.circular(1000),
                 color: t.colorScheme.onSecondaryContainer,

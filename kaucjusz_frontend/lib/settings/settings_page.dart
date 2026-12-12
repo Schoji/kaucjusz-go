@@ -30,7 +30,10 @@ class SettingsPage extends StatelessWidget {
                       showDialog(
                         context: context,
                         builder: (context) {
-                          return Dialog();
+                          return AlertDialog(
+                            title: Text("Wybierz język"),
+                            actions: [],
+                          );
                         },
                       );
                     },
