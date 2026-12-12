@@ -4,6 +4,7 @@ import 'package:kaucjusz_go/home_shell.dart';
 import 'package:kaucjusz_go/login/login_page.dart';
 import 'package:kaucjusz_go/service/auth_service.dart';
 import 'package:kaucjusz_go/service/kaucjusz_service.dart';
+import 'package:kaucjusz_go/service/pet_storage.dart';
 import 'package:kaucjusz_go/service/recent_search_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
@@ -13,6 +14,7 @@ Future<void> main() async {
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await RecentSearchService.init();
+  await PetStorageService.init();
   final kaucjusz = KaucjuszService();
   // kaucjusz.loop();
   runApp(const MainApp());

@@ -37,12 +37,13 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
-    UserService()
-        .load()
-        .onError<UserNotRegisteredException>((error, stackTrace) async {
-          await AuthService().signOut();
-        })
-        .then((_) => KaucjuszService().refresh());
+    UserService().load().onError<UserNotRegisteredException>((
+      error,
+      stackTrace,
+    ) async {
+      await AuthService().signOut();
+    });
+    KaucjuszService().refresh();
   }
 
   @override

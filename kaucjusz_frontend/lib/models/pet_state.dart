@@ -2,7 +2,7 @@ import 'package:json_annotation/json_annotation.dart';
 part 'pet_state.g.dart';
 
 @JsonEnum(fieldRename: .screamingSnake)
-enum PetActionType { feed }
+enum PetActionType { feed, play }
 
 @JsonEnum(fieldRename: .screamingSnake)
 enum Mood { happy, neutral, hungry, sleeping }
@@ -13,6 +13,8 @@ enum RejectedOperationReason {
   invalidTimestamp,
   petAlreadyFull,
   insufficientPoints,
+  petAlreadyHappy,
+  petTooHungry,
 }
 
 @JsonSerializable(explicitToJson: true)
@@ -108,6 +110,12 @@ class PetConfig {
   final int maxOfflineHours;
   final int maxFutureDriftSeconds;
   final int maxSyncBatchSize;
+  final int playHungerCost;
+  final int playMinHunger;
+  final int playBaseMoodGain;
+  final int playBaseXpGain;
+  final int feedHappyMoodThreshold;
+  final int feedHappyBonusPercent;
 
   PetConfig({
     required this.gracePeriodMinutes,
@@ -126,6 +134,12 @@ class PetConfig {
     required this.maxFutureDriftSeconds,
     required this.maxSyncBatchSize,
     required this.feedBaseMoodGain,
+    required this.playHungerCost,
+    required this.playMinHunger,
+    required this.playBaseMoodGain,
+    required this.playBaseXpGain,
+    required this.feedHappyMoodThreshold,
+    required this.feedHappyBonusPercent,
   });
 }
 

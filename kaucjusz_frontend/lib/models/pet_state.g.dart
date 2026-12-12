@@ -62,6 +62,12 @@ PetConfig _$PetConfigFromJson(Map<String, dynamic> json) => PetConfig(
   maxFutureDriftSeconds: (json['maxFutureDriftSeconds'] as num).toInt(),
   maxSyncBatchSize: (json['maxSyncBatchSize'] as num).toInt(),
   feedBaseMoodGain: (json['feedBaseMoodGain'] as num).toInt(),
+  playHungerCost: (json['playHungerCost'] as num).toInt(),
+  playMinHunger: (json['playMinHunger'] as num).toInt(),
+  playBaseMoodGain: (json['playBaseMoodGain'] as num).toInt(),
+  playBaseXpGain: (json['playBaseXpGain'] as num).toInt(),
+  feedHappyMoodThreshold: (json['feedHappyMoodThreshold'] as num).toInt(),
+  feedHappyBonusPercent: (json['feedHappyBonusPercent'] as num).toInt(),
 );
 
 Map<String, dynamic> _$PetConfigToJson(PetConfig instance) => <String, dynamic>{
@@ -81,6 +87,12 @@ Map<String, dynamic> _$PetConfigToJson(PetConfig instance) => <String, dynamic>{
   'maxOfflineHours': instance.maxOfflineHours,
   'maxFutureDriftSeconds': instance.maxFutureDriftSeconds,
   'maxSyncBatchSize': instance.maxSyncBatchSize,
+  'playHungerCost': instance.playHungerCost,
+  'playMinHunger': instance.playMinHunger,
+  'playBaseMoodGain': instance.playBaseMoodGain,
+  'playBaseXpGain': instance.playBaseXpGain,
+  'feedHappyMoodThreshold': instance.feedHappyMoodThreshold,
+  'feedHappyBonusPercent': instance.feedHappyBonusPercent,
 };
 
 PetSync _$PetSyncFromJson(Map<String, dynamic> json) => PetSync(
@@ -107,7 +119,10 @@ Map<String, dynamic> _$PetActionToJson(PetAction instance) => <String, dynamic>{
   'clientTimestamp': instance.clientTimestamp.toIso8601String(),
 };
 
-const _$PetActionTypeEnumMap = {PetActionType.feed: 'FEED'};
+const _$PetActionTypeEnumMap = {
+  PetActionType.feed: 'FEED',
+  PetActionType.play: 'PLAY',
+};
 
 PetSyncResponse _$PetSyncResponseFromJson(Map<String, dynamic> json) =>
     PetSyncResponse(
@@ -150,6 +165,8 @@ const _$RejectedOperationReasonEnumMap = {
   RejectedOperationReason.invalidTimestamp: 'INVALID_TIMESTAMP',
   RejectedOperationReason.petAlreadyFull: 'PET_ALREADY_FULL',
   RejectedOperationReason.insufficientPoints: 'INSUFFICIENT_POINTS',
+  RejectedOperationReason.petAlreadyHappy: 'PET_ALREADY_HAPPY',
+  RejectedOperationReason.petTooHungry: 'PET_TOO_HUNGRY',
 };
 
 PetBalance _$PetBalanceFromJson(Map<String, dynamic> json) => PetBalance(

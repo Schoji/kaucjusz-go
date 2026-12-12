@@ -38,7 +38,7 @@ class _PetPageState extends State<PetPage> {
     super.initState();
     shake = ShakeDetector.autoStart(
       onPhoneShake: (event) {
-        KaucjuszService().play();
+        onPlay();
       },
     );
   }
@@ -64,6 +64,17 @@ class _PetPageState extends State<PetPage> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text("Brak połączenia")));
+    }
+  }
+
+  Future<void> onPlay() async {
+    final reason = await KaucjuszService().play();
+
+    if (reason != null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(reason.name)));
     }
   }
 
@@ -202,7 +213,7 @@ class _PetPageState extends State<PetPage> {
                         Divider(),
                         StatTile(
                           iconTile: GestureDetector(
-                            onTap: KaucjuszService().play,
+                            onTap: onPlay,
                             child: Icon(
                               Icons.screen_rotation,
                               size: 50,

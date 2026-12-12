@@ -27,11 +27,15 @@ class PetDeterministicRng {
     int baseGain,
     String rngSeed,
     int actionSeq,
-    String statName,
-  ) {
+    String statName, [
+    int bonusPercent = 0,
+  ]) {
     if (baseGain == 0) return 0;
 
-    return (baseGain * (100 + percentDelta(rngSeed, actionSeq, statName)) +
+    return (baseGain *
+                (100 +
+                    percentDelta(rngSeed, actionSeq, statName) +
+                    bonusPercent) +
             50) ~/
         100;
   }
