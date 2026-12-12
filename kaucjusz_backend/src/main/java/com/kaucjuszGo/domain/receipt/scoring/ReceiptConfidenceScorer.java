@@ -63,6 +63,8 @@ public class ReceiptConfidenceScorer {
         }
 
         boolean fallbackOcrMode = parsed.operator() == RetailOperator.UNKNOWN
+                && parsed.depositAmountGrosze() != null
+                && parsed.depositAmountGrosze() > 0
                 && parsed.totalAmountGrosze() != null
                 && extraction.hasOcrAmount();
 
@@ -135,7 +137,7 @@ public class ReceiptConfidenceScorer {
         }
 
         int finalScore = Math.max(0, Math.min(100, score));
-        ReceiptScanStatus recommendedStatus = resolveStatus(parsed.status(), finalScore, anyRuleFlagged);
+        ReceiptScanStatus recommendedStatus = resolveStatus(parsed.status(), finalScore, anyRuleFlagged, fallbackOcrMode);
         double rewardMultiplier = fallbackOcrMode ? properties.getFallbackRewardMultiplier() : 1.0;
 
         return new ConfidenceScoreResult(finalScore, recommendedStatus, fallbackOcrMode, rewardMultiplier, breakdown);
@@ -144,10 +146,14 @@ public class ReceiptConfidenceScorer {
     private ReceiptScanStatus resolveStatus(
             ReceiptScanStatus parserStatus,
             int score,
-            boolean anyRuleFlagged
+            boolean anyRuleFlagged,
+            boolean fallbackOcrMode
     ) {
         if (anyRuleFlagged && score < properties.getRejectBelowScore()) {
             return ReceiptScanStatus.ODRZUCONY;
+        }
+        if (fallbackOcrMode && !anyRuleFlagged && score >= properties.getRejectBelowScore()) {
+            return ReceiptScanStatus.ZAAKCEPTOWANY;
         }
         if (parserStatus == ReceiptScanStatus.DO_WERYFIKACJI) {
             return ReceiptScanStatus.DO_WERYFIKACJI;

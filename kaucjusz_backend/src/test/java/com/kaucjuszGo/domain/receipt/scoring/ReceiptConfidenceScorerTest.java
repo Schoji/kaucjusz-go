@@ -124,9 +124,35 @@ class ReceiptConfidenceScorerTest {
         ConfidenceScoreResult result = scorer.evaluate(extraction, parsed, List.of());
 
         assertEquals(45, result.score());
-        assertEquals(ReceiptScanStatus.DO_WERYFIKACJI, result.recommendedStatus());
+        assertEquals(ReceiptScanStatus.ZAAKCEPTOWANY, result.recommendedStatus());
         assertTrue(result.fallbackOcrMode());
         assertEquals(0.5, result.rewardMultiplier());
+    }
+
+    @Test
+    void shouldNotAutoApproveFallbackWhenRuleFlags() {
+        var extraction = new RawReceiptExtraction("777000111222333444555666", "CODE_128", null, 19500, "195,00 zl");
+        var parsed = new ParsedReceipt(
+                RetailOperator.UNKNOWN, ReceiptScanStatus.DO_WERYFIKACJI,
+                "777000111222333444555666", 19500, 0, 19500
+        );
+        List<ReceiptRuleResult> rules = List.of(
+                ReceiptRuleResult.flag("HighAmountRule", "AMOUNT_ABOVE_AUTO_APPROVE_LIMIT", "Exceeds 15000 gr")
+        );
+
+        ReceiptScannerProperties lenientRejectProps = new ReceiptScannerProperties();
+        lenientRejectProps.setRejectBelowScore(10);
+        ConfidenceScoreResult verificationResult = new ReceiptConfidenceScorer(lenientRejectProps)
+                .evaluate(extraction, parsed, rules);
+
+        assertEquals(10, verificationResult.score());
+        assertEquals(ReceiptScanStatus.DO_WERYFIKACJI, verificationResult.recommendedStatus());
+        assertTrue(verificationResult.fallbackOcrMode());
+
+        ConfidenceScoreResult rejectedResult = scorer.evaluate(extraction, parsed, rules);
+
+        assertEquals(10, rejectedResult.score());
+        assertEquals(ReceiptScanStatus.ODRZUCONY, rejectedResult.recommendedStatus());
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.kaucjuszGo.domain.user;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.UUID;
 
 import com.kaucjuszGo.core.exception.InsufficientPointsException;
@@ -104,6 +105,31 @@ public class UserEntity {
 
         this.setCurrentPoints(Math.addExact(this.currentPoints, amount));
         this.setLifetimePoints(Math.addExact(this.lifetimePoints, amount));
+    }
+
+    public void recordScanStreak(LocalDate scanDate) {
+        Objects.requireNonNull(scanDate, "scanDate must not be null");
+
+        if (this.lastScanDate == null) {
+            this.currentStreak = 1;
+            this.lastScanDate = scanDate;
+            return;
+        }
+
+        if (!scanDate.isAfter(this.lastScanDate)) {
+            if (this.currentStreak == null || this.currentStreak <= 0) {
+                this.currentStreak = 1;
+            }
+            return;
+        }
+
+        if (this.lastScanDate.plusDays(1).equals(scanDate)) {
+            int baseStreak = (this.currentStreak == null || this.currentStreak < 0) ? 0 : this.currentStreak;
+            this.currentStreak = Math.addExact(baseStreak, 1);
+        } else {
+            this.currentStreak = 1;
+        }
+        this.lastScanDate = scanDate;
     }
 
     public void debitPoints(int amount) {

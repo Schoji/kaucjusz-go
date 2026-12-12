@@ -1,7 +1,12 @@
 package com.kaucjuszGo.domain.transaction;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Objects;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -21,12 +26,22 @@ import com.kaucjuszGo.domain.user.UserService;
 
 @Service
 public class PointService {
+
+    private static final ZoneId STREAK_TIME_ZONE = ZoneId.of("Europe/Warsaw");
+
     private final TransactionRepository transactionRepository;
     private final UserService userService;
+    private final Clock clock;
 
     PointService(UserService userService, TransactionRepository transactionRepository) {
-        this.transactionRepository = transactionRepository;
-        this.userService = userService;
+        this(userService, transactionRepository, Clock.systemUTC());
+    }
+
+    @Autowired
+    public PointService(UserService userService, TransactionRepository transactionRepository, Clock clock) {
+        this.transactionRepository = Objects.requireNonNull(transactionRepository, "transactionRepository must not be null");
+        this.userService = Objects.requireNonNull(userService, "userService must not be null");
+        this.clock = Objects.requireNonNull(clock, "clock must not be null");
     }
 
     @Transactional
@@ -50,6 +65,7 @@ public class PointService {
             transaction.setUser(user);
 
             user.creditPoints(amount);
+            user.recordScanStreak(LocalDate.now(clock.withZone(STREAK_TIME_ZONE)));
 
             transactionRepository.saveAndFlush(transaction);
         } catch (DataIntegrityViolationException e) {

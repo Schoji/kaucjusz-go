@@ -53,4 +53,7 @@ public class ReceiptScannerProperties {
     @DecimalMin("0.0")
     @DecimalMax("1.0")
     private double fallbackRewardMultiplier = 0.5;
+
+    @Min(1)
+    private int groszePerPoint = 5;
 }

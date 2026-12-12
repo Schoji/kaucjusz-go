@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -28,6 +29,10 @@ public class ReceiptDeduplicationService {
     private static final Set<ReceiptScanStatus> BLOCKING_STATUSES = EnumSet.of(
             ReceiptScanStatus.ZAAKCEPTOWANY,
             ReceiptScanStatus.DO_WERYFIKACJI
+    );
+    private static final Set<ReceiptScanStatus> FINALIZABLE_STATUSES = EnumSet.of(
+            ReceiptScanStatus.OCZEKUJACY,
+            ReceiptScanStatus.PRZETWARZANY
     );
 
     private final ReceiptRepository receiptRepository;
@@ -60,6 +65,13 @@ public class ReceiptDeduplicationService {
     }
 
     public ReceiptEntity finalizeScan(FinalizeReceiptScanCommand command) {
+        return finalizeScan(command, entity -> {});
+    }
+
+    public ReceiptEntity finalizeScan(
+            FinalizeReceiptScanCommand command,
+            Consumer<ReceiptEntity> afterPersistInTx
+    ) {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("finalizeScan must not be called within an active transaction");
         }
@@ -67,6 +79,7 @@ public class ReceiptDeduplicationService {
         Objects.requireNonNull(command, "FinalizeReceiptScanCommand must not be null");
         Objects.requireNonNull(command.scanId(), "scanId must not be null");
         Objects.requireNonNull(command.targetStatus(), "targetStatus must not be null");
+        Objects.requireNonNull(afterPersistInTx, "afterPersistInTx must not be null");
 
         String normalizedBarcodeHash = normalizeAndValidateBarcodeHash(command.barcodeHash());
 
@@ -77,7 +90,11 @@ public class ReceiptDeduplicationService {
         }
 
         try {
-            return attemptTx.execute(status -> persistScanAttempt(command, normalizedBarcodeHash));
+            return attemptTx.execute(status -> {
+                ReceiptEntity saved = persistScanAttempt(command, normalizedBarcodeHash);
+                afterPersistInTx.accept(saved);
+                return saved;
+            });
         } catch (DuplicateReceiptException ex) {
             markRejectedAsDuplicate(command.scanId(), normalizedBarcodeHash, command.receiptFingerprint());
             throw ex;
@@ -96,6 +113,12 @@ public class ReceiptDeduplicationService {
     ) {
         ReceiptEntity entity = receiptRepository.findById(command.scanId())
                 .orElseThrow(() -> new EntityNotFoundException("Receipt scan not found: " + command.scanId()));
+
+        if (!FINALIZABLE_STATUSES.contains(entity.getStatus())) {
+            throw new IllegalStateException(
+                    "Receipt scan " + command.scanId() + " is already finalized with status " + entity.getStatus()
+            );
+        }
 
         if (command.targetStatus().blocksDuplicateBarcode()
                 && normalizedBarcodeHash != null
@@ -131,6 +154,9 @@ public class ReceiptDeduplicationService {
         requiresNewTx.executeWithoutResult(status -> {
             ReceiptEntity entity = receiptRepository.findById(scanId)
                     .orElseThrow(() -> new EntityNotFoundException("Receipt scan not found: " + scanId));
+            if (!FINALIZABLE_STATUSES.contains(entity.getStatus())) {
+                return;
+            }
             entity.setStatus(ReceiptScanStatus.ODRZUCONY);
             entity.setRejectionReason(ReceiptRejectionReason.DUPLICATE_RECEIPT);
             entity.setBarcodeHash(normalizedBarcodeHash);
