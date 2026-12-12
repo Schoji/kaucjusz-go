@@ -19,6 +19,11 @@ class UserAlreadyExistsException implements Exception {
   String toString() => 'UserAlreadyExistsException';
 }
 
+class ServerErrorException implements Exception {
+  @override
+  String toString() => 'ServerErrorException';
+}
+
 const Duration timeoutDuration = Duration(seconds: 8);
 
 class DatabaseService {
@@ -165,7 +170,7 @@ class DatabaseService {
         .timeout(timeoutDuration);
 
     if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception("HTTP ${response.statusCode}: ${response.body}");
+      throw ServerErrorException();
     } // todo: deal with 409
 
     final data = jsonDecode(response.body);

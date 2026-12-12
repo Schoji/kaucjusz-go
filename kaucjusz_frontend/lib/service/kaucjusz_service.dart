@@ -52,6 +52,8 @@ class KaucjuszService extends ChangeNotifier {
   Timer? _reactionTimer;
 
   bool _busy = false;
+  bool _syncing = false;
+
   Future<RejectedOperationReason?> feed() async {
     final s = state;
     if (s == null || _busy) return null;
@@ -136,11 +138,10 @@ class KaucjuszService extends ChangeNotifier {
     }
     try {
       await _sync();
-      final pet = await DatabaseService().getPet();
-      state = pet;
-      await PetStorageService().setPetState(pet);
-      notifyListeners();
-    } catch (_) {}
+      await _fetchPet();
+    } catch (error) {
+      // brak sieci
+    }
     _decayTimer ??= Timer.periodic(
       Duration(minutes: 1),
       (_) => notifyListeners(),
@@ -148,23 +149,57 @@ class KaucjuszService extends ChangeNotifier {
   }
 
   Future<PetSyncResponse?> _sync() async {
-    final queue = PetStorageService().getPetActionList();
-    if (queue.isEmpty) {
+    if (_syncing) {
       return null;
     }
-    await PetStorageService().setPetActionList(queue);
-    final response = await DatabaseService().postPetSync(
-      PetSync(actions: queue),
-    );
+    _syncing = true;
 
-    state = response.pet;
-    PetStorageService().setPetState(response.pet);
-    PetStorageService().setPetActionList([]);
+    try {
+      PetSyncResponse? last;
+      while (true) {
+        final queue = PetStorageService().getPetActionList();
+        if (queue.isEmpty) {
+          break;
+        }
 
-    notifyListeners();
+        final PetSyncResponse response;
 
-    UserService().updateBalance(response.balance);
-    return response;
+        try {
+          response = await DatabaseService().postPetSync(
+            PetSync(actions: queue),
+          );
+        } on ServerErrorException {
+          await PetStorageService().setPetActionList([]);
+          await _fetchPet();
+          UserService().load();
+          return null;
+        }
+
+        final appliedOps = response.appliedOperationIds.toSet();
+        appliedOps.addAll(
+          response.rejectedOperations.map((r) => r.operationId),
+        );
+        List<PetAction> rest = PetStorageService()
+            .getPetActionList()
+            .where((a) => !appliedOps.contains(a.operationId))
+            .toList();
+
+        if (response.rejectedOperations.isNotEmpty) {
+          rest = [];
+        }
+        await PetStorageService().setPetActionList(rest);
+        if (rest.isEmpty) {
+          state = response.pet;
+          PetStorageService().setPetState(response.pet);
+          notifyListeners();
+          UserService().updateBalance(response.balance);
+        }
+        last = response;
+      }
+      return last;
+    } finally {
+      _syncing = false;
+    }
   }
 
   Future<RejectedOperationReason?> _enqueueAndSync(
@@ -190,5 +225,13 @@ class KaucjuszService extends ChangeNotifier {
     }
 
     return null;
+  }
+
+  Future<void> _fetchPet() async {
+    final pet = await DatabaseService().getPet();
+    if (PetStorageService().getPetActionList().isNotEmpty) return;
+    state = pet;
+    await PetStorageService().setPetState(pet);
+    notifyListeners();
   }
 }
