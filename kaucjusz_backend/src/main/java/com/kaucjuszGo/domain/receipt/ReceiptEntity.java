@@ -4,11 +4,23 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-import com.kaucjuszGo.domain.machines.MachineEntity;
-import com.kaucjuszGo.domain.user.UserEntity;
-import jakarta.persistence.*;
 import org.locationtech.jts.geom.Point;
 
+import com.kaucjuszGo.domain.machines.MachineEntity;
+import com.kaucjuszGo.domain.user.UserEntity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -36,11 +48,28 @@ public class ReceiptEntity {
     @Column(name = "type", nullable = false, length = 20)
     private ScanType scanType;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
-    private String status = "PROCESSED";
+    private ReceiptScanStatus status = ReceiptScanStatus.OCZEKUJACY;
 
-    @Column(name = "receipt_fingerprint", unique = true, length = 255)
+    @Column(name = "receipt_fingerprint", length = 255)
     private String receiptFingerprint;
+
+    @Column(name = "barcode_hash", length = 64)
+    private String barcodeHash;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rejection_reason", length = 40)
+    private ReceiptRejectionReason rejectionReason;
+
+    @Column(name = "fallback_mode", nullable = false)
+    private Boolean fallbackMode = false;
+
+    @Column(name = "image_path", length = 500)
+    private String imagePath;
+    
+    @Column(name = "image_deleted_at")
+    private Instant imageDeletedAt;
 
     @Column(name = "store_name", length = 100)
     private String storeName;
@@ -75,7 +104,10 @@ public class ReceiptEntity {
             pointsAwarded = 0;
         }
         if (status == null) {
-            status = "PROCESSED";
+            status = ReceiptScanStatus.OCZEKUJACY;
+        }
+        if (fallbackMode == null) {
+            fallbackMode = false;
         }
     }
 

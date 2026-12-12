@@ -28,13 +28,10 @@ public class ReceiptHasher {
             return new DualHashResult(null, null, null);
         }
 
-        String normalizedBarcode = normalizeString(parsed.rawBarcode());
-        String barcodeHash = normalizedBarcode != null
-                ? sha256Hex(normalizedBarcode)
-                : null;
+        String barcodeHash = computeBarcodeHash(parsed.rawBarcode());
 
         String canonicalPayload = buildCanonicalFingerprintPayload(parsed);
-        boolean hasIdentifiableData = normalizedBarcode != null
+        boolean hasIdentifiableData = barcodeHash != null
                 || parsed.depositAmountGrosze() != null
                 || parsed.totalAmountGrosze() != null;
 
@@ -60,6 +57,11 @@ public class ReceiptHasher {
                 tokenOrNull(normalizeString(parsed.storeId())),
                 tokenOrNull(normalizeString(parsed.voucherNumber()))
         );
+    }
+
+    public String computeBarcodeHash(String rawBarcode) {
+        String normalizedBarcode = normalizeString(rawBarcode);
+        return normalizedBarcode != null ? sha256Hex(normalizedBarcode) : null;
     }
 
     private static String normalizeString(String value) {

@@ -47,4 +47,12 @@ public class GlobalExceptionHandler {
         problem.setProperty("code", "USER_ALREADY_EXISTS");
         return problem;
     }
+
+    @ExceptionHandler(DuplicateReceiptException.class)
+    public ProblemDetail handleDuplicateReceipt(DuplicateReceiptException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Receipt already used");
+        problem.setProperty("code", "DUPLICATE_RECEIPT");
+        return problem;
+    }
 }
