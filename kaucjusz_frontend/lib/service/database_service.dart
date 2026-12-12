@@ -177,6 +177,25 @@ class DatabaseService {
     return PetSyncResponse.fromJson(data as Map<String, dynamic>);
   }
 
+  Future<PetState> patchPetName(String newName) async {
+    final uri = Uri.parse("$databaseUrl/pet");
+
+    final response = await http
+        .patch(
+          uri,
+          headers: await _headers({"Content-Type": "application/json"}),
+          body: jsonEncode({"name": newName}),
+        )
+        .timeout(timeoutDuration);
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw ServerErrorException();
+    } // todo: deal with 409
+
+    final data = jsonDecode(response.body);
+    return PetState.fromJson(data as Map<String, dynamic>);
+  }
+
   Future<void> addReview(
     int rating,
     String? comment,

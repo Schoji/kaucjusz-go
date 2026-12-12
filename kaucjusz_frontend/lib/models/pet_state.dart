@@ -37,6 +37,7 @@ class PetState {
   final int actionSeq;
   final DateTime serverTime;
   final PetConfig config;
+  final String name;
 
   PetState({
     required this.level,
@@ -52,6 +53,7 @@ class PetState {
     required this.actionSeq,
     required this.serverTime,
     required this.config,
+    required this.name,
   });
 
   PetState copyWith({
@@ -68,6 +70,7 @@ class PetState {
     int? actionSeq,
     DateTime? serverTime,
     PetConfig? config,
+    String? name,
   }) {
     return PetState(
       level: level ?? this.level,
@@ -83,6 +86,7 @@ class PetState {
       actionSeq: actionSeq ?? this.actionSeq,
       serverTime: serverTime ?? this.serverTime,
       config: config ?? this.config,
+      name: name ?? this.name,
     );
   }
 }

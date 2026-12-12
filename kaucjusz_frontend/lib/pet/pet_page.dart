@@ -78,6 +78,52 @@ class _PetPageState extends State<PetPage> {
     }
   }
 
+  Future<void> onRename() async {
+    final oldName = KaucjuszService().name;
+    final TextEditingController petNameController = TextEditingController(
+      text: oldName,
+    );
+
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text("Zmień nazwę Kaucjusza"),
+          content: TextField(
+            maxLength: 20,
+            autofocus: true,
+            controller: petNameController,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text("Anuluj"),
+            ),
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(context, petNameController.text.trim()),
+              child: Text("Zastosuj"),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (newName == oldName || newName == null || newName.isEmpty) {
+      return;
+    }
+
+    final ok = await KaucjuszService().rename(newName);
+    if (!ok) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Nie udało się zmienić nazwy")));
+    }
+
+    petNameController.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
@@ -143,7 +189,7 @@ class _PetPageState extends State<PetPage> {
                                     width: 32,
                                   ),
                                   icon: Icon(Icons.edit_outlined),
-                                  onPressed: () {},
+                                  onPressed: onRename,
                                   style: IconButton.styleFrom(
                                     tapTargetSize: .shrinkWrap,
                                   ),

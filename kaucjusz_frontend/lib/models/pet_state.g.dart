@@ -20,6 +20,7 @@ PetState _$PetStateFromJson(Map<String, dynamic> json) => PetState(
   actionSeq: (json['actionSeq'] as num).toInt(),
   serverTime: DateTime.parse(json['serverTime'] as String),
   config: PetConfig.fromJson(json['config'] as Map<String, dynamic>),
+  name: json['name'] as String,
 );
 
 Map<String, dynamic> _$PetStateToJson(PetState instance) => <String, dynamic>{
@@ -36,6 +37,7 @@ Map<String, dynamic> _$PetStateToJson(PetState instance) => <String, dynamic>{
   'actionSeq': instance.actionSeq,
   'serverTime': instance.serverTime.toIso8601String(),
   'config': instance.config.toJson(),
+  'name': instance.name,
 };
 
 const _$MoodEnumMap = {

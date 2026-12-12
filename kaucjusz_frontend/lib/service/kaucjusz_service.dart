@@ -40,7 +40,7 @@ class KaucjuszService extends ChangeNotifier {
     ).calculate(s.baseHunger, s.baseMood, s.lastInteractionAt, DateTime.now());
   }
 
-  String name = "Kaucjusz";
+  String get name => state?.name ?? "Kaucjusz";
 
   // bool _busy =
   //     false; // określa czy mozna wykonac jakąś animacje czy jest coś co ją blokuje
@@ -113,6 +113,21 @@ class KaucjuszService extends ChangeNotifier {
       return null;
     } finally {
       _busy = false;
+    }
+  }
+
+  Future<bool> rename(String newName) async {
+    try {
+      final pet = await DatabaseService().patchPetName(newName);
+      final newState = state?.copyWith(name: pet.name);
+      state = newState;
+      if (newState != null) {
+        PetStorageService().setPetState(newState);
+      }
+      notifyListeners();
+      return true;
+    } catch (error) {
+      return false;
     }
   }
 

@@ -20,6 +20,8 @@ class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
   bool navbarVisible = true;
 
+  late AppLifecycleListener _lifecycleListener;
+
   // tabiki uwu
   late final List<Widget> _screens = [
     MapPage(
@@ -44,6 +46,15 @@ class _HomeShellState extends State<HomeShell> {
       await AuthService().signOut();
     });
     KaucjuszService().refresh();
+    _lifecycleListener = AppLifecycleListener(
+      onResume: () => KaucjuszService().refresh(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycleListener.dispose();
+    super.dispose();
   }
 
   @override
