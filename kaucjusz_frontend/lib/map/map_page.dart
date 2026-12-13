@@ -13,6 +13,8 @@ import 'package:kaucjusz_go/service/database_service.dart';
 import 'package:kaucjusz_go/service/geolocation_service.dart';
 import 'package:kaucjusz_go/service/recent_search_service.dart';
 import 'package:kaucjusz_go/settings/settings_page.dart';
+import 'package:kaucjusz_go/widgets/animations/map_camera_animator.dart';
+import 'package:kaucjusz_go/widgets/animations/press_bounce.dart';
 import 'package:kaucjusz_go/widgets/user_avatar.dart';
 
 import 'package:latlong2/latlong.dart';
@@ -33,7 +35,7 @@ class MapPage extends StatefulWidget {
   State<MapPage> createState() => _MapPageState();
 }
 
-class _MapPageState extends State<MapPage> {
+class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   double peekSize = 0.35;
   final db = DatabaseService();
   bool isOpen = false;
@@ -59,6 +61,10 @@ class _MapPageState extends State<MapPage> {
   List<VendingMachine> _vendingMachines = [];
 
   final MapController mapController = MapController();
+  late final MapCameraAnimator _cameraAnimator = MapCameraAnimator(
+    mapController: mapController,
+    vsync: this,
+  );
   final NetworkTileProvider _tileProvider = NetworkTileProvider();
 
   LatLng? userPosition;
@@ -174,7 +180,10 @@ class _MapPageState extends State<MapPage> {
       _reviewsFuture = db.getReviews(machine.id);
     });
 
-    mapController.move(LatLng(machine.latitude, machine.longitude), selectZoom);
+    _cameraAnimator.animateTo(
+      LatLng(machine.latitude, machine.longitude),
+      selectZoom,
+    );
 
     sheetController.animateTo(
       peekSize,
@@ -213,6 +222,7 @@ class _MapPageState extends State<MapPage> {
     scrollController.dispose();
     moveDebounce?.cancel();
     _positionSub?.cancel();
+    _cameraAnimator.dispose();
     super.dispose();
   }
 
@@ -231,6 +241,7 @@ class _MapPageState extends State<MapPage> {
             },
             onPositionChanged: (camera, hasGesture) {
               if (!hasGesture) return;
+              _cameraAnimator.stop();
 
               moveDebounce?.cancel();
               moveDebounce = Timer(
@@ -507,14 +518,16 @@ class _MapPageState extends State<MapPage> {
             alignment: .bottomRight,
             child: Padding(
               padding: const .only(right: 8, bottom: 120),
-              child: IconButton.filled(
-                onPressed: () {
-                  final position = userPosition;
-                  if (position != null) {
-                    mapController.move(position, initialZoom);
-                  }
-                },
-                icon: Icon(Icons.my_location_rounded),
+              child: PressBounce(
+                child: IconButton.filled(
+                  onPressed: () {
+                    final position = userPosition;
+                    if (position != null) {
+                      _cameraAnimator.animateTo(position, initialZoom);
+                    }
+                  },
+                  icon: Icon(Icons.my_location_rounded),
+                ),
               ),
             ),
           ),

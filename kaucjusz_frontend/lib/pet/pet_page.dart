@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kaucjusz_go/models/pet_state.dart';
+import 'package:kaucjusz_go/pet/widgets/breathing.dart';
 import 'package:kaucjusz_go/pet/widgets/floating_container.dart';
 import 'package:kaucjusz_go/pet/widgets/kaucjusz_sprites.dart';
 import 'package:kaucjusz_go/pet/widgets/stat_tile.dart';
 import 'package:kaucjusz_go/service/kaucjusz_service.dart';
 import 'package:kaucjusz_go/service/user_service.dart';
+import 'package:kaucjusz_go/widgets/animations/animated_progress_bar.dart';
+import 'package:kaucjusz_go/widgets/animations/cross_fade_image.dart';
+import 'package:kaucjusz_go/widgets/animations/gulp.dart';
+import 'package:kaucjusz_go/widgets/animations/wiggle.dart';
 import 'package:kaucjusz_go/widgets/green_badge.dart';
 import 'package:kaucjusz_go/widgets/wallet_badge.dart';
 import 'dart:math';
@@ -32,6 +38,12 @@ class _PetPageState extends State<PetPage> {
 
   late final ShakeDetector shake;
 
+  /// Bumped after every successful play, which starts the Wiggle animation.
+  int _playCount = 0;
+
+  /// Bumped after every successful feed, which starts the Gulp animation.
+  int _feedCount = 0;
+
   @override
   void initState() {
     super.initState();
@@ -49,8 +61,17 @@ class _PetPageState extends State<PetPage> {
   }
 
   Future<void> onFeed() async {
+    // Same trick as in onPlay: a changed state right after the call means
+    // the local simulation accepted the feed, so react without waiting.
+    final stateBefore = KaucjuszService().state;
+    final result = KaucjuszService().feed();
+    if (!identical(KaucjuszService().state, stateBefore)) {
+      HapticFeedback.lightImpact();
+      setState(() => _feedCount++);
+    }
+
     try {
-      final reason = await KaucjuszService().feed();
+      final reason = await result;
 
       if (reason != null) {
         if (!mounted) return;
@@ -67,7 +88,18 @@ class _PetPageState extends State<PetPage> {
   }
 
   Future<void> onPlay() async {
-    final reason = await KaucjuszService().play();
+    // play() swaps the pet state synchronously when the local simulation
+    // accepts the action, before it waits for the server. Comparing the
+    // state right after the call tells us at once whether the play happened,
+    // so the feedback is not delayed by the network.
+    final stateBefore = KaucjuszService().state;
+    final result = KaucjuszService().play();
+    if (!identical(KaucjuszService().state, stateBefore)) {
+      HapticFeedback.mediumImpact();
+      setState(() => _playCount++);
+    }
+
+    final reason = await result;
 
     if (reason != null) {
       if (!mounted) return;
@@ -148,15 +180,34 @@ class _PetPageState extends State<PetPage> {
                 child: DragTarget<PetActionType>(
                   onAcceptWithDetails: (details) => onFeed(),
                   builder: (context, candidateData, rejectedData) {
-                    return Container(
-                      width: 372,
-                      height: 372,
-                      decoration: BoxDecoration(borderRadius: .circular(16)),
-                      clipBehavior: .antiAlias,
-                      child: Image.asset(
-                        gaplessPlayback: true,
-
-                        KaucjuszSprites.path(pet.age, pet.mood, pet.reaction),
+                    return Wiggle(
+                      trigger: _playCount,
+                      child: Gulp(
+                        trigger: _feedCount,
+                        child: AnimatedScale(
+                          // Leans in while a bottle is held over him.
+                          scale: candidateData.isNotEmpty ? 1.06 : 1.0,
+                          alignment: Alignment.bottomCenter,
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOut,
+                          child: Breathing(
+                            child: Container(
+                              width: 372,
+                              height: 372,
+                              decoration: BoxDecoration(
+                                borderRadius: .circular(16),
+                              ),
+                              clipBehavior: .antiAlias,
+                              child: CrossFadeImage(
+                                assetPath: KaucjuszSprites.path(
+                                  pet.age,
+                                  pet.mood,
+                                  pet.reaction,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     );
                   },
@@ -213,10 +264,8 @@ class _PetPageState extends State<PetPage> {
                             spacing: 8,
                             children: [
                               Expanded(
-                                child: LinearProgressIndicator(
+                                child: AnimatedProgressBar(
                                   value: pet.xp / pet.xpForNextLevel,
-                                  minHeight: 10,
-                                  borderRadius: BorderRadius.circular(1000),
                                   color: t.colorScheme.onSecondaryContainer,
                                   backgroundColor:
                                       t.colorScheme.secondaryContainer,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kaucjusz_go/widgets/animations/animated_progress_bar.dart';
 
 class StatTile extends StatelessWidget {
   const StatTile({
@@ -54,10 +55,8 @@ class StatTile extends StatelessWidget {
                   Text(needSecondaryText, style: t.textTheme.bodyMedium),
                 ],
               ),
-              LinearProgressIndicator(
+              AnimatedProgressBar(
                 value: progressbarState / 100,
-                minHeight: 10,
-                borderRadius: BorderRadius.circular(1000),
                 color: t.colorScheme.onSecondaryContainer,
                 backgroundColor: t.colorScheme.secondaryContainer,
               ),
