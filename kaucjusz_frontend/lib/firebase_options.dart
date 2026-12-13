@@ -51,19 +51,19 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyABvTqLRDv-W88ZFuEnoSvjlY0yNxy8GxA',
-    appId: '1:826527314487:android:d47e106657379b3951c5b2',
+    appId: '1:826527314487:android:362da50739dc5dde51c5b2',
     messagingSenderId: '826527314487',
     projectId: 'kaucjusz-go',
     storageBucket: 'kaucjusz-go.firebasestorage.app',
   );
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyDIfoCVRHu6AZXEZoFyyXXvU0xZNkkBtSY',
-    appId: '1:826527314487:ios:7001b52fa1fa4c3451c5b2',
+    appId: '1:826527314487:ios:b82a8de0e2bff3d951c5b2',
     messagingSenderId: '826527314487',
     projectId: 'kaucjusz-go',
     storageBucket: 'kaucjusz-go.firebasestorage.app',
     androidClientId: '826527314487-3g94ert0nm53fjqbojouofe6719ak162.apps.googleusercontent.com',
-    iosClientId: '826527314487-b640b4eepg1nmg6s9do8pff4l8vr5or6.apps.googleusercontent.com',
-    iosBundleId: 'kaucjuszteam.kaucjuszFrontend',
+    iosClientId: '826527314487-8uns1h1k8qgulacrrjta9e2rdvulj1m7.apps.googleusercontent.com',
+    iosBundleId: 'kaucjuszteam.kaucjuszgo',
   );
 }

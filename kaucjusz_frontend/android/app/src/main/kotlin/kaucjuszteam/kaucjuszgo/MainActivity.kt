@@ -1,4 +1,4 @@
-package com.example.kaucjusz_frontend
+package kaucjuszteam.kaucjuszgo
 
 import io.flutter.embedding.android.FlutterActivity
 

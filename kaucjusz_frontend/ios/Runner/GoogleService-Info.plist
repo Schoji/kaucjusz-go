@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>826527314487-b640b4eepg1nmg6s9do8pff4l8vr5or6.apps.googleusercontent.com</string>
+	<string>826527314487-8uns1h1k8qgulacrrjta9e2rdvulj1m7.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.826527314487-b640b4eepg1nmg6s9do8pff4l8vr5or6</string>
+	<string>com.googleusercontent.apps.826527314487-8uns1h1k8qgulacrrjta9e2rdvulj1m7</string>
 	<key>ANDROID_CLIENT_ID</key>
 	<string>826527314487-3g94ert0nm53fjqbojouofe6719ak162.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
@@ -15,7 +15,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>kaucjuszteam.kaucjuszFrontend</string>
+	<string>kaucjuszteam.kaucjuszgo</string>
 	<key>PROJECT_ID</key>
 	<string>kaucjusz-go</string>
 	<key>STORAGE_BUCKET</key>
@@ -31,6 +31,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:826527314487:ios:7001b52fa1fa4c3451c5b2</string>
+	<string>1:826527314487:ios:b82a8de0e2bff3d951c5b2</string>
 </dict>
 </plist>
