@@ -39,13 +39,16 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
-    UserService().load().onError<UserNotRegisteredException>((
-      error,
-      stackTrace,
-    ) async {
-      await AuthService().signOut();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      UserService().load().onError<UserNotRegisteredException>((
+        error,
+        stackTrace,
+      ) async {
+        await AuthService().signOut();
+      });
+      KaucjuszService().refresh();
     });
-    KaucjuszService().refresh();
     _lifecycleListener = AppLifecycleListener(
       onResume: () => KaucjuszService().refresh(),
     );

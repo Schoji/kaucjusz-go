@@ -142,6 +142,16 @@ class KaucjuszService extends ChangeNotifier {
     });
   }
 
+  void clear() {
+    state = null;
+    _decayTimer?.cancel();
+    _decayTimer = null;
+    _reactionTimer?.cancel();
+    _reactionTimer = null;
+    reaction = null;
+    notifyListeners();
+  }
+
   Timer? _decayTimer;
 
   Future<void> refresh() async {
