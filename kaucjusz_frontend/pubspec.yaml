@@ -34,6 +34,7 @@ dev_dependencies:
   json_serializable: ^6.15.2
   build_runner: ^2.17.1
   flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 
 # After regeneration with 0.14.4, keep the existing AppIcon Contents.json
 # and project.pbxproj. The generator breaks Xcode's universal icon metadata.
@@ -48,6 +49,21 @@ flutter_launcher_icons:
   image_path_ios: assets/icon/kaucjusz_ios.png
   image_path_ios_dark_transparent: assets/icon/kaucjusz_dark.png
   image_path_ios_tinted_grayscale: assets/icon/kaucjusz_tinted.png
+
+# Regenerate with: dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#FFFFFF"
+  color_dark: "#1A1C19"
+  image: assets/splash/splash.png
+  android_12:
+    color: "#FFFFFF"
+    color_dark: "#1A1C19"
+    image: assets/icon/kaucjusz.png
+    icon_background_color: "#B9EACB"
+    icon_background_color_dark: "#B9EACB"
+  web: false
+  # Without this the generator strips screenOrientation from AndroidManifest.xml.
+  android_screen_orientation: portrait
 
 flutter:
   uses-material-design: true

@@ -31,6 +31,7 @@ class KaucjuszService extends ChangeNotifier {
   int get xpForNextLevel => state?.xpToNextLevel ?? 1;
   int get fullness => _decayed?.hunger ?? 0;
   int get happiness => _decayed?.mood ?? 0;
+
   ({int hunger, int mood, Mood moodState})? get _decayed {
     final s = state;
     if (s == null) return null;
@@ -64,8 +65,11 @@ class KaucjuszService extends ChangeNotifier {
 
       final result = PetFeedSimulator().applyFeed(s, points, now);
 
-      if (result.reason != null) {
-        return result.reason;
+      final reason = result.reason;
+      if (reason != null) {
+        if (reason.isUserFacing) return reason;
+        debugPrint(reason.toString());
+        return null;
       } else {
         state = result.newState;
         PetStorageService().setPetState(result.newState);
@@ -96,8 +100,11 @@ class KaucjuszService extends ChangeNotifier {
 
       final result = PetFeedSimulator().applyPlay(s, now);
 
-      if (result.reason != null) {
-        return result.reason;
+      final reason = result.reason;
+      if (reason != null) {
+        if (reason.isUserFacing) return reason;
+        debugPrint(reason.toString());
+        return null;
       } else {
         state = result.newState;
         PetStorageService().setPetState(result.newState);
@@ -246,7 +253,9 @@ class KaucjuszService extends ChangeNotifier {
     final response = await _sync();
 
     if (response != null && response.rejectedOperations.isNotEmpty) {
-      return response.rejectedOperations.first.reason;
+      final reason = response.rejectedOperations.first.reason;
+      if (reason.isUserFacing) return reason;
+      debugPrint("Sync rejected: ${reason.name}");
     }
 
     return null;

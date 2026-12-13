@@ -14,7 +14,12 @@ enum RejectedOperationReason {
   petAlreadyFull,
   insufficientPoints,
   petAlreadyHappy,
-  petTooHungry,
+  petTooHungry;
+
+  bool get isUserFacing => switch (this) {
+    sequenceMismatch || invalidTimestamp => false,
+    _ => true,
+  };
 }
 
 @JsonSerializable(explicitToJson: true)
