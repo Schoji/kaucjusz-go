@@ -56,6 +56,7 @@ class _MainAppState extends State<MainApp> {
     return ListenableBuilder(
       listenable: ThemeService(),
       builder: (context, child) => MaterialApp(
+        title: "Kaucjusz Go",
         theme: buildTheme(.light),
         darkTheme: buildTheme(.dark),
         themeMode: ThemeService().mode,

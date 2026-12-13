@@ -167,21 +167,6 @@ class SettingsPage extends StatelessWidget {
                 name: "Ogólne",
                 children: [
                   SettingsButton(
-                    title: "Język",
-                    description: 'Polski',
-                    onTap: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) {
-                          return AlertDialog(
-                            title: Text("Wybierz język"),
-                            actions: [],
-                          );
-                        },
-                      );
-                    },
-                  ),
-                  SettingsButton(
                     title: "Motyw",
                     description: switch (ThemeService().mode) {
                       .light => "Jasny",
@@ -209,6 +194,17 @@ class SettingsPage extends StatelessWidget {
                       SettingsButton(
                         title: "O aplikacji",
                         description: "Wersja $data",
+                        onTap: () => showAboutDialog(
+                          context: context,
+                          applicationName: "Kaucjusz Go",
+                          applicationVersion: data,
+                          children: [
+                            Text("Piotr Wittig"),
+                            Text("Mikołaj Mołodecki"),
+                            Text("Feliks Łubiński"),
+                            Text("Patryk Piaścik"),
+                          ],
+                        ),
                       ),
                     ],
                   );

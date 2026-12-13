@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Kaucjusz Frontend</string>
+	<string>Kaucjusz Go</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>kaucjusz_frontend</string>
+	<string>Kaucjusz Go</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -48,11 +48,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>We need your camera to scan your bill</string>
+	<string>Aparat jest potrzebny do skanowania paragonów z kaucjomatów.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>We need your location to show nearby bottle return points</string>
+	<string>Lokalizacja jest potrzebna, żeby pokazać najbliższe kaucjomaty na mapie.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>We need your microphone to use your camera XDD</string>
+	<string>Kaucjusz Go nie nagrywa dźwięku. Dostępu wymaga moduł aparatu używany do skanowania paragonów.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

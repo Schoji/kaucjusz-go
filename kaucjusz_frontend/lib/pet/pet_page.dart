@@ -23,7 +23,6 @@ class _PetPageState extends State<PetPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // TODO: zmien to potem
     final paths = KaucjuszSprites.allPaths(Age.adult);
 
     for (var path in paths) {
@@ -128,13 +127,20 @@ class _PetPageState extends State<PetPage> {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final pet = KaucjuszService();
+    final brightness = Theme.of(context).brightness;
+    final ColorFilter bottleFilter = .mode(
+      Theme.of(context).colorScheme.onSurfaceVariant,
+      .srcIn,
+    );
     return ListenableBuilder(
       listenable: Listenable.merge([KaucjuszService(), UserService()]),
       builder: (context, child) {
         return Stack(
           children: [
             Positioned.fill(
-              child: SvgPicture.asset("assets/kaucjusz_tlo_light.svg"),
+              child: SvgPicture.asset(
+                "assets/${brightness == .light ? "kaucjusz_tlo_light.svg" : "kaucjusz_tlo_dark.svg"}",
+              ),
             ),
             SafeArea(
               child: Align(
@@ -156,14 +162,6 @@ class _PetPageState extends State<PetPage> {
                   },
                 ),
               ),
-
-              // FilledButton(
-              //   onPressed: () async {
-              //     final xd = await db.syncUser("lolencjusz", "hahaxd");
-              //     print(xd.toJson());
-              //   },
-              //   child: Text("ale jaja"),
-              // ),
             ),
             SafeArea(
               child: Padding(
@@ -241,11 +239,14 @@ class _PetPageState extends State<PetPage> {
                             feedback: SvgPicture.asset(
                               "assets/rating_bottle_full.svg",
                               height: 92,
+
+                              colorFilter: bottleFilter,
                             ),
                             child: GestureDetector(
                               onTap: onFeed,
                               child: SvgPicture.asset(
                                 "assets/rating_bottle_full.svg",
+                                colorFilter: bottleFilter,
                               ),
                             ),
                           ),

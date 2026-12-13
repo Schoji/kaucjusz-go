@@ -1,5 +1,5 @@
 name: kaucjusz_go
-description: "A new Flutter project."
+description: "Kaucjusz Go: mapa kaucjomatów, skanowanie paragonów i wirtualny pet."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -33,6 +33,21 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   json_serializable: ^6.15.2
   build_runner: ^2.17.1
+  flutter_launcher_icons: ^0.14.4
+
+# After regeneration with 0.14.4, keep the existing AppIcon Contents.json
+# and project.pbxproj. The generator breaks Xcode's universal icon metadata.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon/kaucjusz.png
+  adaptive_icon_foreground: assets/icon/kaucjusz.png
+  adaptive_icon_background: "#B9EACB"
+  adaptive_icon_monochrome: assets/icon/kaucjusz_monochrome.png
+  # Use an RGB export on #B9EACB to avoid color artifacts from remove_alpha_ios.
+  image_path_ios: assets/icon/kaucjusz_ios.png
+  image_path_ios_dark_transparent: assets/icon/kaucjusz_dark.png
+  image_path_ios_tinted_grayscale: assets/icon/kaucjusz_tinted.png
 
 flutter:
   uses-material-design: true

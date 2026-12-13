@@ -39,13 +39,17 @@ class DatabaseService {
 
   Future<List<VendingMachine>> getVendingMachines(
     LatLng coordinates,
-    double radius,
-  ) async {
+    double radius, [
+    bool? isOpen,
+    bool? isTopRated,
+  ]) async {
     final uri = Uri.parse("$databaseUrl/vending-machines").replace(
       queryParameters: {
         "longitude": coordinates.longitude.toString(),
         "latitude": coordinates.latitude.toString(),
         "radius": radius.toString(),
+        if (isOpen != null) "isOpen": isOpen.toString(),
+        if (isTopRated != null) "isTopRated": isTopRated.toString(),
       },
     );
 
