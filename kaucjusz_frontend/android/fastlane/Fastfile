@@ -1,0 +1,39 @@
+default_platform(:android)
+
+# Flutter project root (kaucjusz_frontend/), independent of where fastlane runs.
+ROOT = File.expand_path("../..", __dir__)
+PACKAGE = "kaucjuszteam.kaucjuszgo"
+AAB = File.join(ROOT, "build/app/outputs/bundle/release/app-release.aab")
+
+platform :android do
+  desc "Build an app bundle and upload it to the Google Play internal testing track"
+  desc "Options: validate_only:true checks the upload with Google Play without publishing it"
+  lane :internal do |options|
+    # Path to the Google Play service account key, set in fastlane/.env (not in git).
+    json_key = File.expand_path(ENV.fetch("PLAY_JSON_KEY"))
+
+    codes = google_play_track_version_codes(
+      package_name: PACKAGE,
+      track: "internal",
+      json_key: json_key
+    )
+    build_number = (codes.max || 0) + 1
+    UI.message("Building version code #{build_number}")
+
+    sh("cd #{ROOT} && flutter build appbundle --release " \
+       "--build-number=#{build_number} --dart-define-from-file=dart_defines.json")
+
+    upload_to_play_store(
+      package_name: PACKAGE,
+      track: "internal",
+      json_key: json_key,
+      aab: AAB,
+      release_status: "completed",
+      validate_only: options[:validate_only] || false,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end

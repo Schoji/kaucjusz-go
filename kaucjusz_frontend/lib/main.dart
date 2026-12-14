@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:kaucjusz_go/home_shell.dart';
 import 'package:kaucjusz_go/login/login_page.dart';
+import 'package:kaucjusz_go/profile_gate.dart';
 import 'package:kaucjusz_go/service/auth_service.dart';
 import 'package:kaucjusz_go/service/pet_storage.dart';
 import 'package:kaucjusz_go/service/recent_search_service.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:kaucjusz_go/service/theme_service.dart';
 import 'firebase_options.dart';
 
@@ -13,6 +14,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // google_sign_in requires initialize() exactly once, before any other call.
+  await GoogleSignIn.instance.initialize();
   await RecentSearchService.init();
   await PetStorageService.init();
   await ThemeService.init();
@@ -68,7 +71,7 @@ class _MainAppState extends State<MainApp> {
             } else if (userSnapshot.data == null) {
               return LoginPage();
             }
-            return HomeShell();
+            return ProfileGate(key: ValueKey(userSnapshot.data!.uid));
           },
         ),
       ),

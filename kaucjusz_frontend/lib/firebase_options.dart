@@ -58,12 +58,12 @@ class DefaultFirebaseOptions {
   );
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyDIfoCVRHu6AZXEZoFyyXXvU0xZNkkBtSY',
-    appId: '1:826527314487:ios:b82a8de0e2bff3d951c5b2',
+    appId: '1:826527314487:ios:e322cf8b870232f151c5b2',
     messagingSenderId: '826527314487',
     projectId: 'kaucjusz-go',
     storageBucket: 'kaucjusz-go.firebasestorage.app',
     androidClientId: '826527314487-3g94ert0nm53fjqbojouofe6719ak162.apps.googleusercontent.com',
-    iosClientId: '826527314487-8uns1h1k8qgulacrrjta9e2rdvulj1m7.apps.googleusercontent.com',
-    iosBundleId: 'kaucjuszteam.kaucjuszgo',
+    iosClientId: '826527314487-22stbl5bi8eaagrltggjm2q9sec0fuu7.apps.googleusercontent.com',
+    iosBundleId: 'kaucjuszteam.kaucjuszgo.app',
   );
 }

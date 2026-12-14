@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:kaucjusz_go/service/auth_service.dart';
@@ -12,6 +13,18 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final AuthService auth = AuthService();
+  bool _signingIn = false;
+
+  // Shows a spinner while signing in. On success the auth stream in main.dart
+  // replaces this page, so the flag is only reset when sign-in fails.
+  Future<void> _signIn(Future<UserCredential?> Function() method) async {
+    setState(() => _signingIn = true);
+    final result = await method();
+    if (result == null && mounted) {
+      setState(() => _signingIn = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
@@ -39,30 +52,39 @@ class _LoginPageState extends State<LoginPage> {
                     ],
                   ),
                 ),
-                Column(
-                  spacing: 10,
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () async => await auth.signInWithGoogle(),
-                        icon: SvgPicture.asset("assets/google.svg", height: 24),
-                        label: Text("Kontynuuj z Google"),
-                      ),
-                    ),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () async => await auth.signInWithFacebook(),
-                        icon: SvgPicture.asset(
-                          "assets/facebook.svg",
-                          height: 24,
+                if (_signingIn)
+                  const SizedBox(
+                    height: 122,
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else
+                  Column(
+                    spacing: 10,
+                    children: [
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _signIn(auth.signInWithGoogle),
+                          icon: SvgPicture.asset(
+                            "assets/google.svg",
+                            height: 24,
+                          ),
+                          label: Text("Kontynuuj z Google"),
                         ),
-                        label: Text("Kontynuuj z Facebook"),
                       ),
-                    ),
-                  ],
-                ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _signIn(auth.signInWithFacebook),
+                          icon: SvgPicture.asset(
+                            "assets/facebook.svg",
+                            height: 24,
+                          ),
+                          label: Text("Kontynuuj z Facebook"),
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),

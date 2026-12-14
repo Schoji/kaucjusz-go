@@ -58,6 +58,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "826527314487-3a6lmkdfcogulffmd1ie13vb80guuvnp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "kaucjuszteam.kaucjuszgo",
+            "certificate_hash": "c596a494e0937ff5ebcda18404d9f83dfb683945"
+          }
+        },
+        {
+          "client_id": "826527314487-9gi66dfa0fr6lats6vkct1rlce9eqh1c.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "kaucjuszteam.kaucjuszgo",
+            "certificate_hash": "c149bf21c4b0803b609b9677296c23623aefdea8"
+          }
+        },
+        {
           "client_id": "826527314487-ki1b2bocqvpi8aice17qoeehq3qsop61.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

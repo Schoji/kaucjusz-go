@@ -15,7 +15,7 @@ class AuthService {
   // Sign in with Google
   Future<UserCredential?> signInWithGoogle() async {
     try {
-      await _googleSignIn.initialize();
+      // GoogleSignIn is initialized once in main().
       // Trigger the Google authentication flow
       final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
 

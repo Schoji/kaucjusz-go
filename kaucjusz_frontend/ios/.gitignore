@@ -32,3 +32,8 @@ Runner/GeneratedPluginRegistrant.*
 !default.mode2v3
 !default.pbxuser
 !default.perspectivev3
+
+# fastlane: local secrets paths and run output
+fastlane/.env
+fastlane/report.xml
+fastlane/test_output/

@@ -49,6 +49,15 @@ class UserService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> register(String nickname, String region) async {
+    final fetched = await DatabaseService().register(nickname, region);
+
+    profile = fetched;
+    PetStorageService().setProfile(fetched);
+
+    notifyListeners();
+  }
+
   void clear() {
     profile = null;
     PetStorageService().clear();

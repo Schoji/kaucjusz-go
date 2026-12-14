@@ -27,7 +27,11 @@ class ServerErrorException implements Exception {
 const Duration timeoutDuration = Duration(seconds: 8);
 
 class DatabaseService {
-  final String databaseUrl = "http://100.100.185.12:8085/api";
+  // Set API_URL in dart_defines.json to point the app at another backend.
+  final String databaseUrl = const String.fromEnvironment(
+    "API_URL",
+    defaultValue: "https://phustalk.pl:8086/api",
+  );
 
   static final _databaseService = DatabaseService._internal();
 

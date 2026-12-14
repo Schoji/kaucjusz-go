@@ -1,0 +1,37 @@
+default_platform(:ios)
+
+# Flutter project root (kaucjusz_frontend/), independent of where fastlane runs.
+ROOT = File.expand_path("../..", __dir__)
+APP_ID = "kaucjuszteam.kaucjuszgo.app"
+
+platform :ios do
+  desc "Build an IPA and upload it to TestFlight"
+  desc "Options: skip_upload:true only builds the IPA"
+  lane :beta do |options|
+    # App Store Connect API key, set in fastlane/.env (not in git).
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: File.expand_path(ENV.fetch("ASC_KEY_PATH"))
+    )
+
+    build_number = latest_testflight_build_number(
+      api_key: api_key,
+      app_identifier: APP_ID,
+      initial_build_number: 0
+    ) + 1
+    UI.message("Building build number #{build_number}")
+
+    sh("cd #{ROOT} && flutter build ipa --release " \
+       "--build-number=#{build_number} --dart-define-from-file=dart_defines.json")
+
+    next if options[:skip_upload]
+
+    upload_to_testflight(
+      api_key: api_key,
+      app_identifier: APP_ID,
+      ipa: Dir[File.join(ROOT, "build/ios/ipa/*.ipa")].first,
+      skip_waiting_for_build_processing: true
+    )
+  end
+end

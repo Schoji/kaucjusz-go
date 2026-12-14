@@ -3,10 +3,9 @@ import 'package:kaucjusz_go/map/map_page.dart';
 import 'package:kaucjusz_go/pet/pet_page.dart';
 import 'package:kaucjusz_go/rank/rank_page.dart';
 import 'package:kaucjusz_go/receipt/receipt_page.dart';
-import 'package:kaucjusz_go/service/auth_service.dart';
-import 'package:kaucjusz_go/service/database_service.dart';
+
 import 'package:kaucjusz_go/service/kaucjusz_service.dart';
-import 'package:kaucjusz_go/service/user_service.dart';
+
 import 'package:kaucjusz_go/widgets/navigation_bar.dart';
 
 class HomeShell extends StatefulWidget {
@@ -41,12 +40,7 @@ class _HomeShellState extends State<HomeShell> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      UserService().load().onError<UserNotRegisteredException>((
-        error,
-        stackTrace,
-      ) async {
-        await AuthService().signOut();
-      });
+
       KaucjuszService().refresh();
     });
     _lifecycleListener = AppLifecycleListener(
