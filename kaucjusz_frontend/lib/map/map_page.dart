@@ -13,6 +13,8 @@ import 'package:kaucjusz_go/service/database_service.dart';
 import 'package:kaucjusz_go/service/geolocation_service.dart';
 import 'package:kaucjusz_go/service/recent_search_service.dart';
 import 'package:kaucjusz_go/settings/settings_page.dart';
+import 'package:kaucjusz_go/widgets/animations/map_camera_animator.dart';
+import 'package:kaucjusz_go/widgets/animations/press_bounce.dart';
 import 'package:kaucjusz_go/widgets/user_avatar.dart';
 
 import 'package:latlong2/latlong.dart';
@@ -22,6 +24,7 @@ const maxSize = 0.92;
 const initialZoom = 14.0;
 const selectZoom = 16.0;
 const defaultCenter = LatLng(53.4285, 14.5528);
+const cartoKey = String.fromEnvironment('CARTO_KEY');
 
 class MapPage extends StatefulWidget {
   const MapPage({super.key, required this.onSheetVisibilityChanged});
@@ -32,7 +35,7 @@ class MapPage extends StatefulWidget {
   State<MapPage> createState() => _MapPageState();
 }
 
-class _MapPageState extends State<MapPage> {
+class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   double peekSize = 0.35;
   final db = DatabaseService();
   bool isOpen = false;
@@ -40,6 +43,15 @@ class _MapPageState extends State<MapPage> {
   DraggableScrollableController sheetController =
       DraggableScrollableController();
   ScrollController scrollController = ScrollController();
+
+  Future<List<VendingMachine>> _fetchMachines(LatLng center) {
+    return db.getVendingMachines(
+      center,
+      _nearby ? 1000 : 10000,
+      _onlyOpen ? true : null,
+      _onlyTopRated ? true : null,
+    );
+  }
 
   VendingMachine? selectedMachine;
 
@@ -49,9 +61,19 @@ class _MapPageState extends State<MapPage> {
   List<VendingMachine> _vendingMachines = [];
 
   final MapController mapController = MapController();
+  late final MapCameraAnimator _cameraAnimator = MapCameraAnimator(
+    mapController: mapController,
+    vsync: this,
+  );
+  final NetworkTileProvider _tileProvider = NetworkTileProvider();
 
   LatLng? userPosition;
+  StreamSubscription<Position>? _positionSub;
+  bool _centeredOnUser = false;
   bool mapReady = false;
+  bool _onlyOpen = false;
+  bool _onlyTopRated = false;
+  bool _nearby = false;
 
   Timer? moveDebounce;
 
@@ -64,8 +86,16 @@ class _MapPageState extends State<MapPage> {
     isOpen = sheetController.size > 0.01;
 
     if (wasOpen != isOpen) {
+      setState(() {});
       widget.onSheetVisibilityChanged(isOpen);
     }
+  }
+
+  void _centerOnUserOnce() {
+    final position = userPosition;
+    if (_centeredOnUser || !mapReady || position == null) return;
+    mapController.move(position, initialZoom);
+    _centeredOnUser = true;
   }
 
   Future<List<VendingMachine>> loadNearby() async {
@@ -75,7 +105,18 @@ class _MapPageState extends State<MapPage> {
       center = LatLng(position.latitude, position.longitude);
       if (!mounted) return [];
       setState(() => userPosition = center);
-      if (mapReady) mapController.move(center, initialZoom);
+      _positionSub ??=
+          Geolocator.getPositionStream(
+            locationSettings: const LocationSettings(distanceFilter: 20),
+          ).listen((position) {
+            if (!mounted) return;
+            setState(
+              () =>
+                  userPosition = LatLng(position.latitude, position.longitude),
+            );
+          });
+
+      _centerOnUserOnce();
     } on LocationFailure catch (failure) {
       if (!mounted) return [];
       final message = switch (failure) {
@@ -105,14 +146,21 @@ class _MapPageState extends State<MapPage> {
     } catch (error) {
       debugPrint(error.toString());
     }
-    return await db.getVendingMachines(center, 10000);
+    return await _fetchMachines(center);
   }
 
   Future<void> loadAround(LatLng center) async {
     try {
-      final machines = await db.getVendingMachines(center, 10000);
+      final machines = await _fetchMachines(center);
       if (!mounted) return;
       setState(() => _vendingMachines = machines);
+      if (machines.isEmpty && (_onlyOpen || _onlyTopRated || _nearby)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Brak kaucjomatów dla wybranych filtrów"),
+          ),
+        );
+      }
     } catch (error) {
       debugPrint(error.toString());
     }
@@ -132,7 +180,10 @@ class _MapPageState extends State<MapPage> {
       _reviewsFuture = db.getReviews(machine.id);
     });
 
-    mapController.move(LatLng(machine.latitude, machine.longitude), selectZoom);
+    _cameraAnimator.animateTo(
+      LatLng(machine.latitude, machine.longitude),
+      selectZoom,
+    );
 
     sheetController.animateTo(
       peekSize,
@@ -170,12 +221,15 @@ class _MapPageState extends State<MapPage> {
     sheetController.dispose();
     scrollController.dispose();
     moveDebounce?.cancel();
+    _positionSub?.cancel();
+    _cameraAnimator.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final brightness = t.brightness;
     return Stack(
       children: [
         FlutterMap(
@@ -183,11 +237,11 @@ class _MapPageState extends State<MapPage> {
           options: MapOptions(
             onMapReady: () {
               mapReady = true;
-              final position = userPosition;
-              if (position != null) mapController.move(position, initialZoom);
+              _centerOnUserOnce();
             },
             onPositionChanged: (camera, hasGesture) {
               if (!hasGesture) return;
+              _cameraAnimator.stop();
 
               moveDebounce?.cancel();
               moveDebounce = Timer(
@@ -200,10 +254,11 @@ class _MapPageState extends State<MapPage> {
           ),
           children: [
             TileLayer(
-              // Bring your own tiles
               urlTemplate:
-                  'https://tile.openstreetmap.org/{z}/{x}/{y}.png', // For demonstration only
-              userAgentPackageName: "com.kaucjuszgo.siema",
+                  'https://basemaps.cartocdn.com/${brightness == .dark ? "dark_all" : "rastertiles/voyager"}/{z}/{x}/{y}{r}.png?key=$cartoKey',
+              retinaMode: RetinaMode.isHighDensity(context),
+              userAgentPackageName: "kaucjuszteam.kaucjuszgo",
+              tileProvider: _tileProvider,
             ),
             FutureBuilder(
               future: _vendingMachineFuture,
@@ -224,13 +279,13 @@ class _MapPageState extends State<MapPage> {
                           child: GestureDetector(
                             onTap: () async => await selectMachine(machine),
                             child: AnimatedScale(
-                              scale: selectedMachine?.id == machine.id
+                              scale: isOpen && selectedMachine?.id == machine.id
                                   ? 1.3
                                   : 1.0,
                               duration: Duration(milliseconds: 150),
                               curve: Curves.easeOutBack,
                               child: SvgPicture.asset(
-                                "assets/pin_bottle_light.svg",
+                                "assets/${brightness == .light ? "pin_bottle_light.svg" : "pin_bottle_dark.svg"}",
                               ),
                             ),
                           ),
@@ -241,18 +296,6 @@ class _MapPageState extends State<MapPage> {
                 }
                 return Container();
               },
-            ),
-            RichAttributionWidget(
-              // Include a stylish prebuilt attribution widget that meets all requirments
-              attributions: [
-                TextSourceAttribution(
-                  'OpenStreetMap contributors',
-                  onTap: () => launchUrl(
-                    Uri.parse('https://openstreetmap.org/copyright'),
-                  ), // (external)
-                ),
-                // Also add images...
-              ],
             ),
             if (userPosition != null)
               MarkerLayer(
@@ -265,114 +308,182 @@ class _MapPageState extends State<MapPage> {
                   ),
                 ],
               ),
+            RichAttributionWidget(
+              popupInitialDisplayDuration: const Duration(seconds: 5),
+              attributions: [
+                TextSourceAttribution(
+                  'OpenStreetMap contributors',
+                  onTap: () => launchUrl(
+                    Uri.parse('https://www.openstreetmap.org/copyright'),
+                  ),
+                ),
+                TextSourceAttribution(
+                  'CARTO',
+                  onTap: () =>
+                      launchUrl(Uri.parse('https://carto.com/attribution/')),
+                ),
+              ],
+            ),
           ],
         ),
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(16.0),
-            child: SearchAnchor.bar(
-              barElevation: WidgetStatePropertyAll(1),
-              barHintText: "Szukaj kaucjomatu",
-              barTrailing: [
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: Icon(Icons.search),
-                ),
-                GestureDetector(
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (context) => const SettingsPage(),
+            child: Column(
+              spacing: 10,
+              children: [
+                SearchAnchor.bar(
+                  barElevation: WidgetStatePropertyAll(1),
+                  barHintText: "Szukaj kaucjomatu",
+                  barTrailing: [
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      child: Icon(Icons.search),
                     ),
+                    GestureDetector(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (context) => const SettingsPage(),
+                        ),
+                      ),
+                      child: UserAvatar(),
+                    ),
+                  ],
+                  barLeading: SizedBox.shrink(),
+                  suggestionsBuilder:
+                      (BuildContext context, SearchController controller) {
+                        final userInput = controller.text.trim().toLowerCase();
+
+                        final recentMachinesId = RecentSearchService().load();
+                        final recentMachines = recentMachinesId
+                            .map(
+                              (id) => _vendingMachines
+                                  .where((machine) => machine.id == id)
+                                  .firstOrNull,
+                            )
+                            .nonNulls;
+
+                        if (userInput.isEmpty) {
+                          if (recentMachines.isNotEmpty) {
+                            return [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                ),
+                                child: Text(
+                                  "Ostatnie",
+                                  style: t.textTheme.titleSmall,
+                                ),
+                              ),
+                              ...recentMachines.map(
+                                (machine) => ListTile(
+                                  leading: Icon(Icons.history),
+                                  title: Text(machine.name),
+                                  subtitle: Text(machine.address),
+                                  trailing: Icon(Icons.arrow_right),
+                                  onTap: () =>
+                                      onSearchResultTap(controller, machine),
+                                ),
+                              ),
+                            ];
+                          } else {
+                            return [
+                              Padding(
+                                padding: const EdgeInsets.all(24.0),
+                                child: Text(
+                                  "Brak ostatnio wyszukiwanych kaucjomatów",
+                                ),
+                              ),
+                            ];
+                          }
+                        } else {
+                          final searchedVendingMachines = _vendingMachines
+                              .where(
+                                (machine) =>
+                                    machine.name.toLowerCase().contains(
+                                      userInput,
+                                    ) ||
+                                    machine.address.toLowerCase().contains(
+                                      userInput,
+                                    ),
+                              );
+                          if (searchedVendingMachines.isNotEmpty) {
+                            return searchedVendingMachines.map(
+                              (machine) => ListTile(
+                                leading: SizedBox(
+                                  width: 40,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.location_on_outlined),
+                                      Text(
+                                        formatDistance(machine.distance),
+                                        style: t.textTheme.labelSmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                title: Text(machine.name),
+                                subtitle: Text(machine.address),
+                                onTap: () =>
+                                    onSearchResultTap(controller, machine),
+                              ),
+                            );
+                          } else {
+                            return [
+                              ListTile(
+                                leading: Icon(Icons.search_off),
+                                title: Text(
+                                  "Nie znaleziono kaucjomatu",
+                                  style: t.textTheme.bodyLarge,
+                                ),
+                              ),
+                            ];
+                          }
+                        }
+                      },
+                ),
+                SingleChildScrollView(
+                  scrollDirection: .horizontal,
+                  child: Row(
+                    mainAxisAlignment: .start,
+                    spacing: 10,
+                    children: [
+                      FilterChip.elevated(
+                        shape: const StadiumBorder(),
+                        label: Text("Otwarte"),
+                        selected: _onlyOpen,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        onSelected: (value) {
+                          setState(() => _onlyOpen = value);
+                          loadAround(mapController.camera.center);
+                        },
+                      ),
+                      FilterChip.elevated(
+                        shape: const StadiumBorder(),
+                        selected: _nearby,
+                        label: Text("W pobliżu"),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        onSelected: (value) {
+                          setState(() => _nearby = value);
+                          loadAround(mapController.camera.center);
+                        },
+                      ),
+                      FilterChip.elevated(
+                        shape: const StadiumBorder(),
+                        selected: _onlyTopRated,
+                        label: Text("Ocena 4+"),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        onSelected: (value) {
+                          setState(() => _onlyTopRated = value);
+                          loadAround(mapController.camera.center);
+                        },
+                      ),
+                    ],
                   ),
-                  child: UserAvatar(),
                 ),
               ],
-              barLeading: SizedBox.shrink(),
-              suggestionsBuilder:
-                  (BuildContext context, SearchController controller) {
-                    final userInput = controller.text.trim().toLowerCase();
-
-                    final recentMachinesId = RecentSearchService().load();
-                    final recentMachines = recentMachinesId
-                        .map(
-                          (id) => _vendingMachines
-                              .where((machine) => machine.id == id)
-                              .firstOrNull,
-                        )
-                        .nonNulls;
-
-                    if (userInput.isEmpty) {
-                      if (recentMachines.isNotEmpty) {
-                        return [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: Text(
-                              "Ostatnie",
-                              style: t.textTheme.titleSmall,
-                            ),
-                          ),
-                          ...recentMachines.map(
-                            (machine) => ListTile(
-                              leading: Icon(Icons.history),
-                              title: Text(machine.name),
-                              subtitle: Text(machine.address),
-                              trailing: Icon(Icons.arrow_right),
-                              onTap: () =>
-                                  onSearchResultTap(controller, machine),
-                            ),
-                          ),
-                        ];
-                      } else {
-                        return [
-                          Padding(
-                            padding: const EdgeInsets.all(24.0),
-                            child: Text(
-                              "Brak ostatnio wyszukiwanych kaucjomatów",
-                            ),
-                          ),
-                        ];
-                      }
-                    } else {
-                      final searchedVendingMachines = _vendingMachines.where(
-                        (machine) =>
-                            machine.name.toLowerCase().contains(userInput) ||
-                            machine.address.toLowerCase().contains(userInput),
-                      );
-                      if (searchedVendingMachines.isNotEmpty) {
-                        return searchedVendingMachines.map(
-                          (machine) => ListTile(
-                            leading: SizedBox(
-                              width: 40,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.location_on_outlined),
-                                  Text(
-                                    formatDistance(machine.distance),
-                                    style: t.textTheme.labelSmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            title: Text(machine.name),
-                            subtitle: Text(machine.address),
-                            onTap: () => onSearchResultTap(controller, machine),
-                          ),
-                        );
-                      } else {
-                        return [
-                          ListTile(
-                            leading: Icon(Icons.search_off),
-                            title: Text(
-                              "Nie znaleziono kaucjomatu",
-                              style: t.textTheme.bodyLarge,
-                            ),
-                          ),
-                        ];
-                      }
-                    }
-                  },
             ),
           ),
         ),
@@ -404,15 +515,20 @@ class _MapPageState extends State<MapPage> {
         ),
         SafeArea(
           child: Align(
-            alignment: .centerRight,
-            child: FilledButton.icon(
-              onPressed: () {
-                mapController.move(
-                  mapController.camera.center,
-                  mapController.camera.zoom - 1,
-                );
-              },
-              label: Icon(Icons.zoom_out),
+            alignment: .bottomRight,
+            child: Padding(
+              padding: const .only(right: 8, bottom: 120),
+              child: PressBounce(
+                child: IconButton.filled(
+                  onPressed: () {
+                    final position = userPosition;
+                    if (position != null) {
+                      _cameraAnimator.animateTo(position, initialZoom);
+                    }
+                  },
+                  icon: Icon(Icons.my_location_rounded),
+                ),
+              ),
             ),
           ),
         ),

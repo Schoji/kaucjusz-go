@@ -17,6 +17,10 @@ class RatingBuilder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorFilter filter = .mode(
+      Theme.of(context).colorScheme.onSurfaceVariant,
+      .srcIn,
+    );
     final roundedRating = rating.floor();
     return Row(
       spacing: iconSpacing,
@@ -26,6 +30,7 @@ class RatingBuilder extends StatelessWidget {
             "assets/rating_bottle_full.svg",
             width: iconSize,
             height: iconSize,
+            colorFilter: filter,
           ),
 
         for (int i = 0; i < 5 - roundedRating; i++)
@@ -33,6 +38,7 @@ class RatingBuilder extends StatelessWidget {
             "assets/rating_bottle_empty.svg",
             width: iconSize,
             height: iconSize,
+            colorFilter: filter,
           ),
       ],
     );

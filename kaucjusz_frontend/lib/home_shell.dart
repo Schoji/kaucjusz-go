@@ -3,7 +3,9 @@ import 'package:kaucjusz_go/map/map_page.dart';
 import 'package:kaucjusz_go/pet/pet_page.dart';
 import 'package:kaucjusz_go/rank/rank_page.dart';
 import 'package:kaucjusz_go/receipt/receipt_page.dart';
-import 'package:kaucjusz_go/service/user_service.dart';
+
+import 'package:kaucjusz_go/service/kaucjusz_service.dart';
+
 import 'package:kaucjusz_go/widgets/navigation_bar.dart';
 
 class HomeShell extends StatefulWidget {
@@ -16,6 +18,8 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
   bool navbarVisible = true;
+
+  late AppLifecycleListener _lifecycleListener;
 
   // tabiki uwu
   late final List<Widget> _screens = [
@@ -34,7 +38,20 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
-    UserService().load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      KaucjuszService().refresh();
+    });
+    _lifecycleListener = AppLifecycleListener(
+      onResume: () => KaucjuszService().refresh(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycleListener.dispose();
+    super.dispose();
   }
 
   @override

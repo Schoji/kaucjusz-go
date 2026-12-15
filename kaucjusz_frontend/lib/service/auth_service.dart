@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:kaucjusz_go/service/kaucjusz_service.dart';
 import 'package:kaucjusz_go/service/user_service.dart';
 
 class AuthService {
@@ -14,7 +15,7 @@ class AuthService {
   // Sign in with Google
   Future<UserCredential?> signInWithGoogle() async {
     try {
-      await _googleSignIn.initialize();
+      // GoogleSignIn is initialized once in main().
       // Trigger the Google authentication flow
       final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
 
@@ -66,6 +67,8 @@ class AuthService {
   Future<void> signOut() async {
     await _googleSignIn.signOut();
     await _auth.signOut();
+
     UserService().clear();
+    KaucjuszService().clear();
   }
 }

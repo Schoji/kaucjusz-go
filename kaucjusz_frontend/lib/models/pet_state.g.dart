@@ -20,6 +20,7 @@ PetState _$PetStateFromJson(Map<String, dynamic> json) => PetState(
   actionSeq: (json['actionSeq'] as num).toInt(),
   serverTime: DateTime.parse(json['serverTime'] as String),
   config: PetConfig.fromJson(json['config'] as Map<String, dynamic>),
+  name: json['name'] as String,
 );
 
 Map<String, dynamic> _$PetStateToJson(PetState instance) => <String, dynamic>{
@@ -36,6 +37,7 @@ Map<String, dynamic> _$PetStateToJson(PetState instance) => <String, dynamic>{
   'actionSeq': instance.actionSeq,
   'serverTime': instance.serverTime.toIso8601String(),
   'config': instance.config.toJson(),
+  'name': instance.name,
 };
 
 const _$MoodEnumMap = {
@@ -62,6 +64,12 @@ PetConfig _$PetConfigFromJson(Map<String, dynamic> json) => PetConfig(
   maxFutureDriftSeconds: (json['maxFutureDriftSeconds'] as num).toInt(),
   maxSyncBatchSize: (json['maxSyncBatchSize'] as num).toInt(),
   feedBaseMoodGain: (json['feedBaseMoodGain'] as num).toInt(),
+  playHungerCost: (json['playHungerCost'] as num).toInt(),
+  playMinHunger: (json['playMinHunger'] as num).toInt(),
+  playBaseMoodGain: (json['playBaseMoodGain'] as num).toInt(),
+  playBaseXpGain: (json['playBaseXpGain'] as num).toInt(),
+  feedHappyMoodThreshold: (json['feedHappyMoodThreshold'] as num).toInt(),
+  feedHappyBonusPercent: (json['feedHappyBonusPercent'] as num).toInt(),
 );
 
 Map<String, dynamic> _$PetConfigToJson(PetConfig instance) => <String, dynamic>{
@@ -81,6 +89,12 @@ Map<String, dynamic> _$PetConfigToJson(PetConfig instance) => <String, dynamic>{
   'maxOfflineHours': instance.maxOfflineHours,
   'maxFutureDriftSeconds': instance.maxFutureDriftSeconds,
   'maxSyncBatchSize': instance.maxSyncBatchSize,
+  'playHungerCost': instance.playHungerCost,
+  'playMinHunger': instance.playMinHunger,
+  'playBaseMoodGain': instance.playBaseMoodGain,
+  'playBaseXpGain': instance.playBaseXpGain,
+  'feedHappyMoodThreshold': instance.feedHappyMoodThreshold,
+  'feedHappyBonusPercent': instance.feedHappyBonusPercent,
 };
 
 PetSync _$PetSyncFromJson(Map<String, dynamic> json) => PetSync(
@@ -107,7 +121,10 @@ Map<String, dynamic> _$PetActionToJson(PetAction instance) => <String, dynamic>{
   'clientTimestamp': instance.clientTimestamp.toIso8601String(),
 };
 
-const _$PetActionTypeEnumMap = {PetActionType.feed: 'FEED'};
+const _$PetActionTypeEnumMap = {
+  PetActionType.feed: 'FEED',
+  PetActionType.play: 'PLAY',
+};
 
 PetSyncResponse _$PetSyncResponseFromJson(Map<String, dynamic> json) =>
     PetSyncResponse(
@@ -124,9 +141,11 @@ PetSyncResponse _$PetSyncResponseFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$PetSyncResponseToJson(PetSyncResponse instance) =>
     <String, dynamic>{
       'appliedOperationIds': instance.appliedOperationIds,
-      'rejectedOperations': instance.rejectedOperations,
-      'pet': instance.pet,
-      'balance': instance.balance,
+      'rejectedOperations': instance.rejectedOperations
+          .map((e) => e.toJson())
+          .toList(),
+      'pet': instance.pet.toJson(),
+      'balance': instance.balance.toJson(),
     };
 
 PetRejectedOperation _$PetRejectedOperationFromJson(
@@ -148,6 +167,8 @@ const _$RejectedOperationReasonEnumMap = {
   RejectedOperationReason.invalidTimestamp: 'INVALID_TIMESTAMP',
   RejectedOperationReason.petAlreadyFull: 'PET_ALREADY_FULL',
   RejectedOperationReason.insufficientPoints: 'INSUFFICIENT_POINTS',
+  RejectedOperationReason.petAlreadyHappy: 'PET_ALREADY_HAPPY',
+  RejectedOperationReason.petTooHungry: 'PET_TOO_HUNGRY',
 };
 
 PetBalance _$PetBalanceFromJson(Map<String, dynamic> json) => PetBalance(

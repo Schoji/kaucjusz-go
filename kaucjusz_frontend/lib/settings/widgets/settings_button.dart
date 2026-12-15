@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kaucjusz_go/settings/widgets/settings_tile.dart';
 
 class SettingsButton extends StatelessWidget {
   const SettingsButton({
@@ -17,32 +18,20 @@ class SettingsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    return SizedBox(
-      width: double.infinity,
-      child: Material(
-        color: t.colorScheme.surfaceContainer,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: .circular(4)),
-
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const .symmetric(vertical: 20, horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: t.textTheme.titleMedium?.copyWith(
-                    color: isDestructive == true ? t.colorScheme.error : null,
-                  ),
-                ),
-                if (description != null)
-                  Text(description!, style: t.textTheme.bodyMedium),
-              ],
+    return SettingsTile(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: t.textTheme.titleMedium?.copyWith(
+              color: isDestructive == true ? t.colorScheme.error : null,
             ),
           ),
-        ),
+          if (description != null)
+            Text(description!, style: t.textTheme.bodyMedium),
+        ],
       ),
     );
   }

@@ -2,7 +2,7 @@ import 'package:json_annotation/json_annotation.dart';
 part 'pet_state.g.dart';
 
 @JsonEnum(fieldRename: .screamingSnake)
-enum PetActionType { feed }
+enum PetActionType { feed, play }
 
 @JsonEnum(fieldRename: .screamingSnake)
 enum Mood { happy, neutral, hungry, sleeping }
@@ -13,6 +13,13 @@ enum RejectedOperationReason {
   invalidTimestamp,
   petAlreadyFull,
   insufficientPoints,
+  petAlreadyHappy,
+  petTooHungry;
+
+  bool get isUserFacing => switch (this) {
+    sequenceMismatch || invalidTimestamp => false,
+    _ => true,
+  };
 }
 
 @JsonSerializable(explicitToJson: true)
@@ -35,6 +42,7 @@ class PetState {
   final int actionSeq;
   final DateTime serverTime;
   final PetConfig config;
+  final String name;
 
   PetState({
     required this.level,
@@ -50,7 +58,42 @@ class PetState {
     required this.actionSeq,
     required this.serverTime,
     required this.config,
+    required this.name,
   });
+
+  PetState copyWith({
+    int? level,
+    int? experience,
+    int? xpToNextLevel,
+    int? baseHunger,
+    int? baseMood,
+    DateTime? lastInteractionAt,
+    int? currentHunger,
+    int? currentMood,
+    Mood? moodState,
+    String? rngSeed,
+    int? actionSeq,
+    DateTime? serverTime,
+    PetConfig? config,
+    String? name,
+  }) {
+    return PetState(
+      level: level ?? this.level,
+      experience: experience ?? this.experience,
+      xpToNextLevel: xpToNextLevel ?? this.xpToNextLevel,
+      baseHunger: baseHunger ?? this.baseHunger,
+      baseMood: baseMood ?? this.baseMood,
+      lastInteractionAt: lastInteractionAt ?? this.lastInteractionAt,
+      currentHunger: currentHunger ?? this.currentHunger,
+      currentMood: currentMood ?? this.currentMood,
+      moodState: moodState ?? this.moodState,
+      rngSeed: rngSeed ?? this.rngSeed,
+      actionSeq: actionSeq ?? this.actionSeq,
+      serverTime: serverTime ?? this.serverTime,
+      config: config ?? this.config,
+      name: name ?? this.name,
+    );
+  }
 }
 
 @JsonSerializable()
@@ -76,6 +119,12 @@ class PetConfig {
   final int maxOfflineHours;
   final int maxFutureDriftSeconds;
   final int maxSyncBatchSize;
+  final int playHungerCost;
+  final int playMinHunger;
+  final int playBaseMoodGain;
+  final int playBaseXpGain;
+  final int feedHappyMoodThreshold;
+  final int feedHappyBonusPercent;
 
   PetConfig({
     required this.gracePeriodMinutes,
@@ -94,6 +143,12 @@ class PetConfig {
     required this.maxFutureDriftSeconds,
     required this.maxSyncBatchSize,
     required this.feedBaseMoodGain,
+    required this.playHungerCost,
+    required this.playMinHunger,
+    required this.playBaseMoodGain,
+    required this.playBaseXpGain,
+    required this.feedHappyMoodThreshold,
+    required this.feedHappyBonusPercent,
   });
 }
 

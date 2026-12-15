@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kaucjusz_go/widgets/animations/animated_count.dart';
 import 'package:kaucjusz_go/widgets/green_badge.dart';
 
 class WalletBadge extends StatelessWidget {
@@ -12,7 +13,11 @@ class WalletBadge extends StatelessWidget {
     return GreenBadge(
       children: [
         Icon(Icons.wallet_outlined, size: 24),
-        Text("$points pkt", style: t.textTheme.titleMedium),
+        AnimatedCount(
+          value: points,
+          suffix: " pkt",
+          style: t.textTheme.titleMedium,
+        ),
       ],
     );
   }

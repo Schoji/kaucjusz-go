@@ -433,7 +433,7 @@ public class ReceiptPipelineVisualizer extends JFrame {
             case ZAAKCEPTOWANY -> new Color(34, 139, 74);
             case DO_WERYFIKACJI -> new Color(214, 128, 22);
             case ODRZUCONY -> new Color(196, 48, 48);
-            case OCZEKUJACY, PRZETWARZANY -> new Color(90, 115, 145);
+            case OCZEKUJACY, PRZETWARZANY -> new Color(120, 120, 120);
         });
 
         StringBuilder sb = new StringBuilder();

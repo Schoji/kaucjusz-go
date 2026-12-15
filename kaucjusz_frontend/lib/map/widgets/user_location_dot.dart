@@ -11,8 +11,8 @@ class _UserLocationDotState extends State<UserLocationDot>
     with SingleTickerProviderStateMixin {
   late final AnimationController controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 500),
-  )..repeat(reverse: true);
+    duration: const Duration(milliseconds: 1500),
+  )..repeat();
 
   late final CurvedAnimation curve = CurvedAnimation(
     parent: controller,
@@ -20,12 +20,12 @@ class _UserLocationDotState extends State<UserLocationDot>
   );
 
   late final Animation<double> scale = Tween<double>(
-    begin: 1.2,
-    end: 1.4,
+    begin: 1.0,
+    end: 2.2,
   ).animate(curve);
   late final Animation<double> opacity = Tween<double>(
-    begin: 1,
-    end: 0.8,
+    begin: 0.8,
+    end: 0,
   ).animate(curve);
 
   @override
@@ -37,7 +37,6 @@ class _UserLocationDotState extends State<UserLocationDot>
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
     return Stack(
       children: [
         ScaleTransition(
@@ -47,13 +46,18 @@ class _UserLocationDotState extends State<UserLocationDot>
             child: Container(
               decoration: BoxDecoration(
                 shape: .circle,
-                color: t.colorScheme.primary,
+                color: const Color(0xFF1A73E8).withValues(alpha: 0.35),
               ),
             ),
           ),
         ),
         Container(
-          decoration: BoxDecoration(shape: .circle, color: Colors.white),
+          decoration: BoxDecoration(
+            shape: .circle,
+            color: const Color(0xFF1A73E8),
+            border: Border.all(color: Colors.white, width: 3),
+            boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
+          ),
         ),
       ],
     );

@@ -39,10 +39,70 @@
               "client_type": 3
             },
             {
-              "client_id": "826527314487-b640b4eepg1nmg6s9do8pff4l8vr5or6.apps.googleusercontent.com",
+              "client_id": "826527314487-8uns1h1k8qgulacrrjta9e2rdvulj1m7.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "kaucjuszteam.kaucjuszFrontend"
+                "bundle_id": "kaucjuszteam.kaucjuszgo"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:826527314487:android:362da50739dc5dde51c5b2",
+        "android_client_info": {
+          "package_name": "kaucjuszteam.kaucjuszgo"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "826527314487-3a6lmkdfcogulffmd1ie13vb80guuvnp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "kaucjuszteam.kaucjuszgo",
+            "certificate_hash": "c596a494e0937ff5ebcda18404d9f83dfb683945"
+          }
+        },
+        {
+          "client_id": "826527314487-9gi66dfa0fr6lats6vkct1rlce9eqh1c.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "kaucjuszteam.kaucjuszgo",
+            "certificate_hash": "c149bf21c4b0803b609b9677296c23623aefdea8"
+          }
+        },
+        {
+          "client_id": "826527314487-ki1b2bocqvpi8aice17qoeehq3qsop61.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "kaucjuszteam.kaucjuszgo",
+            "certificate_hash": "3f67baa4ac7919388f5ac015180229511b84d2cf"
+          }
+        },
+        {
+          "client_id": "826527314487-8uo7kldm93nnuab7glpii09h952f1sao.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyABvTqLRDv-W88ZFuEnoSvjlY0yNxy8GxA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "826527314487-8uo7kldm93nnuab7glpii09h952f1sao.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "826527314487-8uns1h1k8qgulacrrjta9e2rdvulj1m7.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "kaucjuszteam.kaucjuszgo"
               }
             }
           ]

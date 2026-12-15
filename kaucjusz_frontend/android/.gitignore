@@ -12,3 +12,8 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# fastlane: local secrets paths and run output
+fastlane/.env
+fastlane/report.xml
+fastlane/test_output/
