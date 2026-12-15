@@ -36,6 +36,7 @@ public class RankingService {
             rankingEntryDto.setRank(rank);
             rankingEntryDto.setRegion(pet.getUser().getRegion());
             rankingEntryDto.setUserId(pet.getUser().getId());
+            rankingEntryDto.setPhotoUrl(pet.getUser().getPhotoUrl());
             return rankingEntryDto;
     }
 

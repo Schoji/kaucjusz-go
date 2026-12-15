@@ -36,6 +36,9 @@ public class UserEntity {
     @Column(name = "firebase_uid", nullable = false, unique = true, length = 128)
     private String firebaseUid;
 
+    @Column(name = "photo_url", length = 1024) 
+    private String photoUrl;
+
     @Column(name = "nickname", length = 50)
     private String nickname;
 

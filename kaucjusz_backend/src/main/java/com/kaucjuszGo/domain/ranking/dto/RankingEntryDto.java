@@ -18,4 +18,5 @@ public class RankingEntryDto {
     private String region;
     private Integer level;
     private Integer experience;
+    private String photoUrl;
 }

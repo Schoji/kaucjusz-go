@@ -54,13 +54,17 @@ public class UserService {
         return user;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public UserProfileResponseDto syncUser() {
 
         UserEntity userEntity = getCurrentUser();
 
         String photoUrl = firebaseUserService.getCurrentUserPhotoUrl();
 
+        if (photoUrl != null && !photoUrl.equals(userEntity.getPhotoUrl())){
+            userEntity.setPhotoUrl(photoUrl);
+            userRepository.saveAndFlush(userEntity);
+        }
         return UserProfileResponseDto.fromEntity(userEntity, photoUrl);
     }
 
@@ -88,6 +92,7 @@ public class UserService {
         userEntity.setEmail(email);
         userEntity.setNickname(nickname);
         userEntity.setRegion(region);
+        userEntity.setPhotoUrl(photoUrl);
 
         PetEntity petEntity = new PetEntity();
         petEntity.setUser(userEntity);
@@ -118,9 +123,12 @@ public class UserService {
             userEntity.setRegion(region);
         }
 
+        String photoUrl = firebaseUserService.getCurrentUserPhotoUrl();
+
+        userEntity.setPhotoUrl(photoUrl);
+
         userRepository.saveAndFlush(userEntity);
 
-        String photoUrl = firebaseUserService.getCurrentUserPhotoUrl();
         return UserProfileResponseDto.fromEntity(userEntity, photoUrl);
     }
 
