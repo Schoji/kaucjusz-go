@@ -20,6 +20,12 @@ spring:
     enabled: true
     baseline-on-migrate: true
 
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 12MB
+
 firebase:
   config-path: classpath:firebase-service-account.json
 
@@ -70,3 +76,9 @@ kaucjusz:
     reject-below-score: 30
     fallback-reward-multiplier: 0.5
     grosze-per-point: 5
+    max-upload-size-bytes: 10485760
+    storage-dir: ./data/receipts
+    image-retention-days: 100
+    cleanup-cron: "0 0 3 * * *"
+    worker-pool-size: 2
+    worker-queue-capacity: 100

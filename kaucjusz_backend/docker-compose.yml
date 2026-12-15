@@ -24,7 +24,9 @@ services:
       - SPRING_DATASOURCE_PASSWORD=admin
       - SPRING_JPA_HIBERNATE_DDL_AUTO=update
       - FIREBASE_CONFIG_PATH=file:/app/firebase-service-account.json
+      - KAUCJUSZ_RECEIPT_STORAGE_DIR=/app/data/receipts
     volumes:
+      - receipt_images:/app/data/receipts
       - ./src/main/resources/firebase-service-account.json:/app/firebase-service-account.json:ro
     depends_on:
       - postgres-postgis
@@ -32,3 +34,4 @@ services:
 
 volumes:
   pgdata:
+  receipt_images:

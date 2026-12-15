@@ -7,6 +7,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -56,4 +57,22 @@ public class ReceiptScannerProperties {
 
     @Min(1)
     private int groszePerPoint = 5;
+
+    @Min(1)
+    private int maxUploadSizeBytes = 10 * 1024 * 1024; // 10 MB
+
+    @NotBlank
+    private String storageDir = "./data/receipts";
+
+    @Min(1)
+    private int imageRetentionDays = 100;
+
+    @NotBlank
+    private String cleanupCron = "0 0 3 * * *"; // Every day at 3 AM
+
+    @Min(1)
+    private int workerPoolSize = 2;
+
+    @Min(1)
+    private int workerQueueCapacity = 100;
 }
