@@ -12,6 +12,7 @@ import 'package:kaucjusz_go/models/vending_machine_details.dart';
 import 'package:kaucjusz_go/service/database_service.dart';
 import 'package:kaucjusz_go/service/geolocation_service.dart';
 import 'package:kaucjusz_go/service/recent_search_service.dart';
+import 'package:kaucjusz_go/service/user_service.dart';
 import 'package:kaucjusz_go/settings/settings_page.dart';
 import 'package:kaucjusz_go/widgets/animations/map_camera_animator.dart';
 import 'package:kaucjusz_go/widgets/animations/press_bounce.dart';
@@ -347,7 +348,9 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                           builder: (context) => const SettingsPage(),
                         ),
                       ),
-                      child: UserAvatar(),
+                      child: UserAvatar(
+                        photoUrl: UserService().profile?.photoUrl,
+                      ),
                     ),
                   ],
                   barLeading: SizedBox.shrink(),

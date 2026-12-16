@@ -51,6 +51,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Aparat jest potrzebny do skanowania paragonów z kaucjomatów.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Lokalizacja jest potrzebna, żeby pokazać najbliższe kaucjomaty na mapie.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Lokalizacja jest potrzebna, żeby pokazać najbliższe kaucjomaty na mapie.</string>
 	<key>NSMicrophoneUsageDescription</key>

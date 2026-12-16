@@ -39,10 +39,10 @@
               "client_type": 3
             },
             {
-              "client_id": "826527314487-8uns1h1k8qgulacrrjta9e2rdvulj1m7.apps.googleusercontent.com",
+              "client_id": "826527314487-22stbl5bi8eaagrltggjm2q9sec0fuu7.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "kaucjuszteam.kaucjuszgo"
+                "bundle_id": "kaucjuszteam.kaucjuszgo.app"
               }
             }
           ]
@@ -74,6 +74,22 @@
           }
         },
         {
+          "client_id": "826527314487-c5slnodf66gc8ig8rb9bs926fognicer.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "kaucjuszteam.kaucjuszgo",
+            "certificate_hash": "4f26aacd0fa541da96c80c2c8de221f9e3bee29c"
+          }
+        },
+        {
+          "client_id": "826527314487-e3kso0k8928jlfpcd3vo9d4m6vtptbdm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "kaucjuszteam.kaucjuszgo",
+            "certificate_hash": "2fec78001d78f3ae6dd59fcaaa90d21ba30a6d4f"
+          }
+        },
+        {
           "client_id": "826527314487-ki1b2bocqvpi8aice17qoeehq3qsop61.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -99,10 +115,10 @@
               "client_type": 3
             },
             {
-              "client_id": "826527314487-8uns1h1k8qgulacrrjta9e2rdvulj1m7.apps.googleusercontent.com",
+              "client_id": "826527314487-22stbl5bi8eaagrltggjm2q9sec0fuu7.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "kaucjuszteam.kaucjuszgo"
+                "bundle_id": "kaucjuszteam.kaucjuszgo.app"
               }
             }
           ]

@@ -64,7 +64,10 @@ class _AddReviewState extends State<AddReview> {
             Row(
               spacing: 10,
               children: [
-                UserAvatar(radius: 18),
+                UserAvatar(
+                  radius: 18,
+                  photoUrl: UserService().profile?.photoUrl,
+                ),
                 Text(
                   user.profile?.nickname ?? "Kaucjusz",
                   style: t.textTheme.titleMedium,

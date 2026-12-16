@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kaucjusz_go/widgets/theme_extensions.dart';
+import 'package:kaucjusz_go/widgets/user_avatar.dart';
 
 class PodiumPlace extends StatelessWidget {
   const PodiumPlace({
@@ -8,11 +9,13 @@ class PodiumPlace extends StatelessWidget {
     required this.username,
     required this.userLevel,
     required this.place,
+    this.photoUrl,
   });
 
   final String username;
   final int userLevel;
   final int place;
+  final String? photoUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +64,9 @@ class PodiumPlace extends StatelessWidget {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(2.0),
-                child: CircleAvatar(radius: 25, child: Icon(Icons.person)),
+                child: photoUrl != null
+                    ? UserAvatar(photoUrl: photoUrl, radius: 25)
+                    : CircleAvatar(radius: 25, child: Icon(Icons.person)),
               ),
             ),
             Column(

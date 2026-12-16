@@ -110,16 +110,19 @@ class _RankPageState extends State<RankPage>
                                     username: second.nickname,
                                     userLevel: second.level,
                                     place: second.rank,
+                                    photoUrl: second.photoUrl,
                                   ),
                                   PodiumPlace(
                                     username: first.nickname,
                                     userLevel: first.level,
                                     place: first.rank,
+                                    photoUrl: first.photoUrl,
                                   ),
                                   PodiumPlace(
                                     username: third.nickname,
                                     userLevel: third.level,
                                     place: third.rank,
+                                    photoUrl: third.photoUrl,
                                   ),
                                 ] else
                                   ...top3.map(
@@ -127,6 +130,7 @@ class _RankPageState extends State<RankPage>
                                       username: user.nickname,
                                       userLevel: user.level,
                                       place: user.rank,
+                                      photoUrl: user.photoUrl,
                                     ),
                                   ),
                               ],
@@ -144,6 +148,7 @@ class _RankPageState extends State<RankPage>
                                     place: user.rank,
                                     username: user.nickname,
                                     level: user.level,
+                                    photoUrl: user.photoUrl,
                                   ),
                           ),
                         ],
