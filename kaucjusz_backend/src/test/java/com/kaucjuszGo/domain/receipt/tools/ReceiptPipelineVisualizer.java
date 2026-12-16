@@ -106,7 +106,8 @@ public class ReceiptPipelineVisualizer extends JFrame {
                         new AmountStepRule(props),
                         new OcrAmountMatchRule(props),
                         new ReceiptDateRule(props),
-                        new OperatorConsistencyRule()
+                        new OperatorConsistencyRule(),
+                        new ItemsSumRule(props)
                 ),
                 new ReceiptHasher(),
                 props
@@ -467,9 +468,18 @@ public class ReceiptPipelineVisualizer extends JFrame {
         sb.append("  Siec:       ").append(pr.operator()).append("\n");
         sb.append("  Kaucja:     ").append(formatGrosze(pr.depositAmountGrosze())).append("\n");
         sb.append("  Bez kaucji: ").append(formatGrosze(pr.nonDepositAmountGrosze())).append("\n");
-        sb.append("  RAZEM:      ").append(formatGrosze(pr.totalAmountGrosze())).append("\n\n");
+        sb.append("  RAZEM:      ").append(formatGrosze(pr.totalAmountGrosze())).append("\n");
+        if (pr.totalItemsCount() != null || !pr.items().isEmpty()) {
+            sb.append("  Sztuki:     ").append(pr.totalItemsCount() != null ? pr.totalItemsCount() + " szt." : "-");
+            if (!pr.items().isEmpty()) {
+                sb.append("  (").append(pr.items().size()).append(" poz., suma ")
+                        .append(formatPlnShort(ext.itemsSumGrosze())).append(")");
+            }
+            sb.append("\n");
+        }
+        sb.append("\n");
 
-        sb.append("[4] REGULY WALIDACJI (5 regul)\n");
+        sb.append(String.format("[4] REGULY WALIDACJI (%d regul)%n", data.result().ruleResults().size()));
         for (ReceiptRuleResult r : data.result().ruleResults()) {
             if (r.passed()) {
                 String whyOk = explainPassedRule(r.ruleName(), ext, pr);
@@ -589,6 +599,15 @@ public class ReceiptPipelineVisualizer extends JFrame {
             case "OperatorConsistencyRule" -> ext.ocrDetectedOperator() == null
                     ? "brak OCR - pominieto"
                     : pr.operator() + " == " + ext.ocrDetectedOperator();
+            case "ItemsSumRule" -> {
+                if (!ext.hasItems() && ext.printedSummaryAmountGrosze() == null) {
+                    yield "brak pozycji - pominieto";
+                }
+                if (ext.hasItems()) {
+                    yield ext.items().size() + " poz., suma " + formatPlnShort(ext.itemsSumGrosze());
+                }
+                yield "podsumowanie " + formatPlnShort(ext.printedSummaryAmountGrosze());
+            }
             default -> null;
         };
     }

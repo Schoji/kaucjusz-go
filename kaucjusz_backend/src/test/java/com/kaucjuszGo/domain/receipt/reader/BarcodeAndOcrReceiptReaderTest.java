@@ -80,7 +80,7 @@ class BarcodeAndOcrReceiptReaderTest {
     }
 
     @Test
-    void shouldRunBannerAndFullReceiptOcrConcurrently() throws Exception {
+    void shouldRunBannerAndFullReceiptOcrConcurrentlyAndParseItems() throws Exception {
         ReceiptScannerProperties props = new ReceiptScannerProperties();
         props.setOcrEnabled(true);
         props.setFullReceiptOcrEnabled(true);
@@ -126,6 +126,9 @@ class BarcodeAndOcrReceiptReaderTest {
 
         assertTrue(ranConcurrently.get());
         assertEquals(2400, result.ocrAmountGrosze());
+        assertEquals(2, result.items().size());
+        assertEquals(3, result.printedTotalItemsCount());
+        assertEquals(2400, result.printedSummaryAmountGrosze());
     }
 
     private static byte[] createSyntheticReceiptPng(String code, String bannerText) throws Exception {

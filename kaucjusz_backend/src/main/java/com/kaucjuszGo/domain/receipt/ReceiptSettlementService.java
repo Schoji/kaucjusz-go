@@ -155,7 +155,7 @@ public class ReceiptSettlementService {
                     null,
                     storeName,
                     toZlotyAmount(totalGrosze),
-                    estimateBottlesCount(depositGrosze, nonDepositGrosze, totalGrosze),
+                    resolveBottlesCount(parsed, depositGrosze, nonDepositGrosze, totalGrosze),
                     0,
                     printedAt,
                     fallbackMode
@@ -204,7 +204,7 @@ public class ReceiptSettlementService {
                     null,
                     storeName,
                     toZlotyAmount(totalGrosze),
-                    estimateBottlesCount(depositGrosze, nonDepositGrosze, totalGrosze),
+                    resolveBottlesCount(parsed, depositGrosze, nonDepositGrosze, totalGrosze),
                     points,
                     printedAt,
                     fallbackMode
@@ -223,6 +223,18 @@ public class ReceiptSettlementService {
 
     private BigDecimal toZlotyAmount(Integer grosze) {
         return grosze != null ? BigDecimal.valueOf(grosze, 2) : null;
+    }
+
+    private int resolveBottlesCount(
+            ParsedReceipt parsed,
+            Integer depositGrosze,
+            Integer nonDepositGrosze,
+            Integer totalGrosze
+    ) {
+        if (parsed != null && parsed.totalItemsCount() != null && parsed.totalItemsCount() > 0) {
+            return parsed.totalItemsCount();
+        }
+        return estimateBottlesCount(depositGrosze, nonDepositGrosze, totalGrosze);
     }
 
     private int estimateBottlesCount(Integer depositGrosze, Integer nonDepositGrosze, Integer totalGrosze) {

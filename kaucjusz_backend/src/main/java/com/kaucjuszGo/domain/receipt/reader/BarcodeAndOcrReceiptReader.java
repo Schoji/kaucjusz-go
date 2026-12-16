@@ -22,6 +22,8 @@ import com.kaucjuszGo.domain.receipt.ocr.AmountRegionCropper.AlignedBarcodeCrop;
 import com.kaucjuszGo.domain.receipt.ocr.AmountRegionCropper.PreparedOcrRegion;
 import com.kaucjuszGo.domain.receipt.ocr.OcrAmountParser;
 import com.kaucjuszGo.domain.receipt.ocr.OcrEngine;
+import com.kaucjuszGo.domain.receipt.ocr.ReceiptItemParser;
+import com.kaucjuszGo.domain.receipt.ocr.ReceiptItemParser.ParsedItemsResult;
 import com.kaucjuszGo.domain.receipt.ocr.ReceiptMetadataExtractor;
 import com.kaucjuszGo.domain.receipt.ocr.ReceiptMetadataExtractor.ExtractedReceiptMetadata;
 
@@ -38,6 +40,7 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
     private final OcrEngine ocrEngine;
     private final OcrAmountParser ocrAmountParser;
     private final ReceiptMetadataExtractor metadataExtractor;
+    private final ReceiptItemParser itemParser;
     private final ReceiptScannerProperties properties;
 
     public BarcodeAndOcrReceiptReader(
@@ -48,7 +51,19 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
             ReceiptScannerProperties properties
     ) {
         this(barcodeReader, amountRegionCropper, ocrEngine, ocrAmountParser,
-                new ReceiptMetadataExtractor(), properties);
+                new ReceiptMetadataExtractor(), new ReceiptItemParser(), properties);
+    }
+
+    public BarcodeAndOcrReceiptReader(
+            BarcodeOnlyReceiptReader barcodeReader,
+            AmountRegionCropper amountRegionCropper,
+            OcrEngine ocrEngine,
+            OcrAmountParser ocrAmountParser,
+            ReceiptMetadataExtractor metadataExtractor,
+            ReceiptScannerProperties properties
+    ) {
+        this(barcodeReader, amountRegionCropper, ocrEngine, ocrAmountParser,
+                metadataExtractor, new ReceiptItemParser(), properties);
     }
 
     @Autowired
@@ -58,6 +73,7 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
             OcrEngine ocrEngine,
             OcrAmountParser ocrAmountParser,
             ReceiptMetadataExtractor metadataExtractor,
+            ReceiptItemParser itemParser,
             ReceiptScannerProperties properties
     ) {
         this.barcodeReader = barcodeReader;
@@ -65,6 +81,7 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
         this.ocrEngine = ocrEngine;
         this.ocrAmountParser = ocrAmountParser;
         this.metadataExtractor = metadataExtractor;
+        this.itemParser = itemParser;
         this.properties = properties;
     }
 
@@ -132,6 +149,9 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
             ExtractedReceiptMetadata metadata = fullText
                     .map(metadataExtractor::extract)
                     .orElseGet(ExtractedReceiptMetadata::empty);
+            ParsedItemsResult parsedItems = fullText
+                    .map(itemParser::parse)
+                    .orElseGet(ParsedItemsResult::empty);
 
             return new RawReceiptExtraction(
                     barcodeResult.rawBarcode(),
@@ -145,7 +165,10 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
                     metadata.validUntilDate(),
                     metadata.machineId(),
                     metadata.storeId(),
-                    metadata.voucherNumber()
+                    metadata.voucherNumber(),
+                    parsedItems.items(),
+                    parsedItems.printedTotalItemsCount(),
+                    parsedItems.printedSummaryAmountGrosze()
             );
         } catch (Exception e) {
             log.warn("OCR extraction failed, falling back to barcode-only result", e);

@@ -4,10 +4,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
+import com.kaucjuszGo.domain.receipt.ocr.ReceiptLineItem;
 import com.kaucjuszGo.domain.receipt.parser.ParsedReceipt;
 
 @Component
@@ -49,8 +52,8 @@ public class ReceiptHasher {
                 tokenOrNull(parsed.depositAmountGrosze()),
                 tokenOrNull(parsed.nonDepositAmountGrosze()),
                 tokenOrNull(parsed.totalAmountGrosze()),
-                NULL_TOKEN, // total_items_count (V2)
-                NULL_TOKEN, // canonical_items_list (V2)
+                tokenOrNull(parsed.totalItemsCount()),
+                tokenOrNull(formatCanonicalItems(parsed.items())),
                 tokenOrNull(parsed.printedDate() != null ? parsed.printedDate().toString() : null),
                 tokenOrNull(parsed.validUntilDate() != null ? parsed.validUntilDate().toString() : null),
                 tokenOrNull(normalizeString(parsed.machineId())),
@@ -62,6 +65,16 @@ public class ReceiptHasher {
     public String computeBarcodeHash(String rawBarcode) {
         String normalizedBarcode = normalizeString(rawBarcode);
         return normalizedBarcode != null ? sha256Hex(normalizedBarcode) : null;
+    }
+
+    private static String formatCanonicalItems(List<ReceiptLineItem> items) {
+        if (items == null || items.isEmpty()) {
+            return null;
+        }
+        return items.stream()
+                .map(ReceiptLineItem::canonicalToken)
+                .sorted()
+                .collect(Collectors.joining(","));
     }
 
     private static String normalizeString(String value) {

@@ -23,6 +23,9 @@ public class ReceiptConfidenceScorer {
     private static final int BONUS_OCR_AMOUNT_CONFIRMED = 10;
     private static final int BONUS_OCR_OPERATOR_CONFIRMED = 5;
     private static final int BONUS_VALID_DATE_CONFIRMED = 5;
+    private static final int BONUS_ITEMS_SUM_CONFIRMED_KAUFLAND = 10;
+    private static final int BONUS_ITEMS_SUM_CONFIRMED = 5;
+    private static final int BONUS_SUMMARY_AMOUNT_CONFIRMED = 5;
 
     private final ReceiptScannerProperties properties;
 
@@ -120,6 +123,27 @@ public class ReceiptConfidenceScorer {
                     "Zweryfikowana aktualna data paragonu"));
         }
 
+        boolean itemsRulePassed = isRulePassed(ruleResults, "ItemsSumRule");
+        if (parsed.operator() != RetailOperator.UNKNOWN
+                && parsed.totalAmountGrosze() != null
+                && itemsRulePassed) {
+            int maxDiff = properties.getMaxOcrAmountDiffGrosze();
+            int total = parsed.totalAmountGrosze();
+            if (extraction.hasItems() && Math.abs(extraction.itemsSumGrosze() - total) <= maxDiff) {
+                int bonus = parsed.operator() == RetailOperator.KAUFLAND
+                        ? BONUS_ITEMS_SUM_CONFIRMED_KAUFLAND
+                        : BONUS_ITEMS_SUM_CONFIRMED;
+                score += bonus;
+                breakdown.add(new ScoreAdjustment("BONUS_ITEMS_SUM_MATCH", bonus,
+                        "Suma odczytanych pozycji potwierdza kwote paragonu"));
+            } else if (extraction.printedSummaryAmountGrosze() != null
+                    && Math.abs(extraction.printedSummaryAmountGrosze() - total) <= maxDiff) {
+                score += BONUS_SUMMARY_AMOUNT_CONFIRMED;
+                breakdown.add(new ScoreAdjustment("BONUS_SUMMARY_AMOUNT_MATCH", BONUS_SUMMARY_AMOUNT_CONFIRMED,
+                        "Wiersz podsumowania z pelnego OCR potwierdza kwote paragonu"));
+            }
+        }
+
         boolean anyRuleFlagged = false;
         if (ruleResults != null) {
             for (ReceiptRuleResult result : ruleResults) {
@@ -175,6 +199,7 @@ public class ReceiptConfidenceScorer {
             case "AMOUNT_ABOVE_AUTO_APPROVE_LIMIT" -> -35;
             case "INVALID_DEPOSIT_UNIT", "INVALID_NON_DEPOSIT_UNIT" -> -40;
             case "OCR_AMOUNT_MISMATCH" -> -45;
+            case "ITEMS_SUM_MISMATCH" -> -30;
             case "RECEIPT_TOO_OLD", "RECEIPT_EXPIRED" -> -40;
             case "RECEIPT_DATE_IN_FUTURE" -> -50;
             case "OPERATOR_MISMATCH" -> -55;

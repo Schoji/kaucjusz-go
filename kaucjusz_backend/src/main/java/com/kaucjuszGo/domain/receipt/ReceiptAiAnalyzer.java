@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 
 import com.kaucjuszGo.domain.receipt.hash.ReceiptHasher;
 import com.kaucjuszGo.domain.receipt.hash.ReceiptHasher.DualHashResult;
+import com.kaucjuszGo.domain.receipt.ocr.ReceiptItemParser;
+import com.kaucjuszGo.domain.receipt.ocr.ReceiptLineItem;
 import com.kaucjuszGo.domain.receipt.parser.ParsedReceipt;
 import com.kaucjuszGo.domain.receipt.parser.ReceiptParser;
 import com.kaucjuszGo.domain.receipt.reader.RawReceiptExtraction;
@@ -79,7 +81,7 @@ public class ReceiptAiAnalyzer {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No matching ReceiptParser configured"));
 
-        ParsedReceipt parsed = matchingParser.parse(extraction)
+        ParsedReceipt parsedWithMetadata = matchingParser.parse(extraction)
                 .mergeMetadata(
                         extraction.printedDate(),
                         extraction.validUntilDate(),
@@ -87,6 +89,8 @@ public class ReceiptAiAnalyzer {
                         extraction.storeId(),
                         extraction.voucherNumber()
                 );
+        Integer verifiedItemsCount = resolveVerifiedItemsCount(extraction, parsedWithMetadata);
+        ParsedReceipt parsed = parsedWithMetadata.withItems(extraction.items(), verifiedItemsCount);
 
         List<ReceiptRuleResult> ruleResults = receiptRules.stream()
                 .map(rule -> rule.evaluate(extraction, parsed))
@@ -109,5 +113,31 @@ public class ReceiptAiAnalyzer {
         DualHashResult hashes = receiptHasher.computeHashes(finalReceipt);
 
         return new ReceiptAnalysisResult(extraction, finalReceipt, hashes, ruleResults, scoreResult);
+    }
+
+    private Integer resolveVerifiedItemsCount(RawReceiptExtraction extraction, ParsedReceipt parsed) {
+        Integer totalGrosze = parsed.totalAmountGrosze();
+        if (totalGrosze == null || extraction == null) {
+            return null;
+        }
+        int maxDiff = properties.getMaxOcrAmountDiffGrosze();
+
+        // Priorytet: wiersz podsumowania (np. "3 24,00zl", "258 125.50") potwierdzony zgodnoscia kwoty,
+        // bo uwzglednia rowniez pozycje bezkaucyjne 0,00 zl pominiete przez OCR
+        if (extraction.printedTotalItemsCount() != null
+                && extraction.printedTotalItemsCount() > 0
+                && extraction.printedSummaryAmountGrosze() != null
+                && Math.abs(extraction.printedSummaryAmountGrosze() - totalGrosze) <= maxDiff) {
+            return extraction.printedTotalItemsCount();
+        }
+
+        if (extraction.hasItems() && Math.abs(extraction.itemsSumGrosze() - totalGrosze) <= maxDiff) {
+            boolean allConsistent = extraction.items().stream()
+                    .allMatch(ReceiptItemParser::isQuantityConsistentWithAmount);
+            if (allConsistent) {
+                return extraction.items().stream().mapToInt(ReceiptLineItem::quantity).sum();
+            }
+        }
+        return null;
     }
 }

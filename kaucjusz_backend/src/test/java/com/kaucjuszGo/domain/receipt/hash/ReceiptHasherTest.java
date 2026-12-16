@@ -6,12 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import com.kaucjuszGo.domain.receipt.ReceiptScanStatus;
 import com.kaucjuszGo.domain.receipt.RetailOperator;
 import com.kaucjuszGo.domain.receipt.hash.ReceiptHasher.DualHashResult;
+import com.kaucjuszGo.domain.receipt.ocr.ReceiptLineItem;
+import com.kaucjuszGo.domain.receipt.ocr.ReceiptLineItem.ItemCategory;
 import com.kaucjuszGo.domain.receipt.parser.ParsedReceipt;
 
 class ReceiptHasherTest {
@@ -166,6 +169,34 @@ class ReceiptHasherTest {
         assertEquals(
                 "LIDL|201000702189501691150423|18950|70|19020|NULL|NULL|2026-10-20|NULL|TOMRA-9|NULL|606657-90360000-14081-00",
                 metaResult.canonicalPayload()
+        );
+    }
+
+    @Test
+    void shouldIncludeTotalItemsCountAndOrderIndependentCanonicalItemsInPayload() {
+        var first = new ParsedReceipt(
+                RetailOperator.BIEDRONKA, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "9866090138461179239779204155", 4150, 0, 4150
+        ).withItems(List.of(
+                new ReceiptLineItem(ItemCategory.PET_BOTTLE, "BUT. PLASTIKOWA", 45, 2250, true),
+                new ReceiptLineItem(ItemCategory.CAN, "PUSZKA ALU", 38, 1900, true)
+        ), 83);
+        var reorderedWithTypoLabel = new ParsedReceipt(
+                RetailOperator.BIEDRONKA, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "9866090138461179239779204155", 4150, 0, 4150
+        ).withItems(List.of(
+                new ReceiptLineItem(ItemCategory.CAN, "PUSZKA ALL", 38, 1900, true),
+                new ReceiptLineItem(ItemCategory.PET_BOTTLE, "BULELKA PLAST", 45, 2250, true)
+        ), 83);
+
+        DualHashResult h1 = hasher.computeHashes(first);
+        DualHashResult h2 = hasher.computeHashes(reorderedWithTypoLabel);
+
+        assertEquals(h1.canonicalPayload(), h2.canonicalPayload());
+        assertEquals(h1.receiptFingerprintHash(), h2.receiptFingerprintHash());
+        assertEquals(
+                "BIEDRONKA|9866090138461179239779204155|4150|0|4150|83|CAN_DEP:38:1900,PET_BOTTLE_DEP:45:2250|NULL|NULL|NULL|NULL|NULL",
+                h1.canonicalPayload()
         );
     }
 }

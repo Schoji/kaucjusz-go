@@ -8,12 +8,15 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import com.kaucjuszGo.domain.receipt.ReceiptScanStatus;
 import com.kaucjuszGo.domain.receipt.ReceiptScannerProperties;
 import com.kaucjuszGo.domain.receipt.RetailOperator;
+import com.kaucjuszGo.domain.receipt.ocr.ReceiptLineItem;
+import com.kaucjuszGo.domain.receipt.ocr.ReceiptLineItem.ItemCategory;
 import com.kaucjuszGo.domain.receipt.parser.ParsedReceipt;
 import com.kaucjuszGo.domain.receipt.reader.RawReceiptExtraction;
 
@@ -26,6 +29,7 @@ class ReceiptRulesTest {
     private final OcrAmountMatchRule ocrAmountMatchRule = new OcrAmountMatchRule(properties);
     private final ReceiptDateRule receiptDateRule = new ReceiptDateRule(properties, fixedClock);
     private final OperatorConsistencyRule operatorConsistencyRule = new OperatorConsistencyRule();
+    private final ItemsSumRule itemsSumRule = new ItemsSumRule(properties);
 
     @Test
     void highAmountRuleShouldPassUpToConfiguredLimit() {
@@ -182,5 +186,60 @@ class ReceiptRulesTest {
         ReceiptRuleResult mismatch = operatorConsistencyRule.evaluate(mismatchedOcr, parsedLidl);
         assertFalse(mismatch.passed());
         assertEquals("OPERATOR_MISMATCH", mismatch.reasonCode());
+    }
+
+    @Test
+    void itemsSumRuleShouldPassWhenMatchingOrIncompleteOcr() {
+        var parsed = new ParsedReceipt(
+                RetailOperator.BIEDRONKA, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "9866090138461179239779204155", 4150, 0, 4150
+        );
+        var matching = new RawReceiptExtraction(
+                parsed.rawBarcode(), "CODE_128", null, 4150, "PLN 41.50",
+                null, null, null, null, null, null, null,
+                List.of(
+                        new ReceiptLineItem(ItemCategory.CAN, "PUSZKA", 38, 1900, true),
+                        new ReceiptLineItem(ItemCategory.PET_BOTTLE, "BUT. PLASTIKOWA", 45, 2250, true)
+                ),
+                83, 4150
+        );
+        var partialOcr = new RawReceiptExtraction(
+                parsed.rawBarcode(), "CODE_128", null, 4150, "PLN 41.50",
+                null, null, null, null, null, null, null,
+                List.of(new ReceiptLineItem(ItemCategory.CAN, "PUSZKA", 38, 1900, true)),
+                null, null
+        );
+
+        assertTrue(itemsSumRule.evaluate(matching, parsed).passed());
+        assertTrue(itemsSumRule.evaluate(partialOcr, parsed).passed());
+    }
+
+    @Test
+    void itemsSumRuleShouldFlagWhenItemsExceedTotalOrCompleteListDisagreesOrSummaryDiffers() {
+        var parsed = new ParsedReceipt(
+                RetailOperator.KAUFLAND, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "9670484904184040068001027286", 2400, 0, 2400
+        );
+        var exceedsTotal = new RawReceiptExtraction(
+                parsed.rawBarcode(), "CODE_128", null, 2400, "24,00",
+                null, null, null, null, null, null, null,
+                List.of(new ReceiptLineItem(ItemCategory.CRATE, "SKRZYNKA", 4, 3200, true)),
+                null, null
+        );
+        var completeButLower = new RawReceiptExtraction(
+                parsed.rawBarcode(), "CODE_128", null, 2400, "24,00",
+                null, null, null, null, null, null, null,
+                List.of(new ReceiptLineItem(ItemCategory.CRATE, "SKRZYNKA", 2, 1600, true)),
+                2, null
+        );
+        var summaryMismatch = new RawReceiptExtraction(
+                parsed.rawBarcode(), "CODE_128", null, 2400, "24,00",
+                null, null, null, null, null, null, null,
+                List.of(), 3, 7200
+        );
+
+        assertEquals("ITEMS_SUM_MISMATCH", itemsSumRule.evaluate(exceedsTotal, parsed).reasonCode());
+        assertEquals("ITEMS_SUM_MISMATCH", itemsSumRule.evaluate(completeButLower, parsed).reasonCode());
+        assertEquals("ITEMS_SUM_MISMATCH", itemsSumRule.evaluate(summaryMismatch, parsed).reasonCode());
     }
 }

@@ -135,6 +135,22 @@ class ReceiptSettlementServiceTest {
         verify(pointService, never()).awardPoints(any(), any(Integer.class), any(), any());
     }
 
+    @Test
+    void shouldUseVerifiedTotalItemsCountInsteadOfDividingByDepositUnit() {
+        UUID scanId = UUID.randomUUID();
+        var parsed = new ParsedReceipt(
+                RetailOperator.KAUFLAND, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "9670484904184040068001027286", 2400, 0, 2400
+        ).withItems(List.of(), 3);
+
+        FinalizeReceiptScanCommand cmd = settleAndCapture(scanId, parsed, 90);
+
+        assertEquals(ReceiptScanStatus.ZAAKCEPTOWANY, cmd.targetStatus());
+        assertEquals(new BigDecimal("24.00"), cmd.depositAmount());
+        assertEquals(3, cmd.bottlesCount());
+        assertEquals(480, cmd.pointsAwarded());
+    }
+
     private FinalizeReceiptScanCommand settleAndCapture(UUID scanId, ParsedReceipt parsed, int score) {
         var extraction = new RawReceiptExtraction(parsed.rawBarcode(), "CODE_128");
         var scoreResult = new ConfidenceScoreResult(score, parsed.status(), false, 1.0, List.of());

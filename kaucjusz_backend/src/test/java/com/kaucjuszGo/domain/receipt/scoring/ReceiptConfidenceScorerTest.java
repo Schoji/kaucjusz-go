@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import com.kaucjuszGo.domain.receipt.ReceiptScanStatus;
 import com.kaucjuszGo.domain.receipt.ReceiptScannerProperties;
 import com.kaucjuszGo.domain.receipt.RetailOperator;
+import com.kaucjuszGo.domain.receipt.ocr.ReceiptLineItem;
+import com.kaucjuszGo.domain.receipt.ocr.ReceiptLineItem.ItemCategory;
 import com.kaucjuszGo.domain.receipt.parser.ParsedReceipt;
 import com.kaucjuszGo.domain.receipt.reader.RawReceiptExtraction;
 import com.kaucjuszGo.domain.receipt.rule.ReceiptRuleResult;
@@ -168,5 +170,33 @@ class ReceiptConfidenceScorerTest {
         assertEquals(0, result.score());
         assertEquals(ReceiptScanStatus.DO_WERYFIKACJI, result.recommendedStatus());
         assertEquals(0.0, result.rewardMultiplier());
+    }
+
+    @Test
+    void shouldBoostKauflandWhenItemsOrSummaryConfirmAmountAndPenalizeMismatch() {
+        var parsed = new ParsedReceipt(
+                RetailOperator.KAUFLAND, ReceiptScanStatus.ZAAKCEPTOWANY,
+                "9670484904184040068001027286", 2400, 0, 2400,
+                LocalDate.of(2026, 10, 23), null, "RVM-1", null, "28380"
+        );
+        var withItems = new RawReceiptExtraction(
+                parsed.rawBarcode(), "CODE_128", null, 2400, "24,00",
+                "Kaufland", RetailOperator.KAUFLAND, LocalDate.of(2026, 10, 23), null, "RVM-1", null, "28380",
+                List.of(new ReceiptLineItem(ItemCategory.CRATE, "SKRZYNKA", 3, 2400, true)), 3, 2400
+        );
+        var withSummaryOnly = new RawReceiptExtraction(
+                parsed.rawBarcode(), "CODE_128", null, 2400, "24,00",
+                "Kaufland", RetailOperator.KAUFLAND, LocalDate.of(2026, 10, 23), null, "RVM-1", null, "28380",
+                List.of(), 3, 2400
+        );
+
+        assertEquals(95, scorer.evaluate(withItems, parsed, List.of()).score());
+        assertEquals(90, scorer.evaluate(withSummaryOnly, parsed, List.of()).score());
+
+        ConfidenceScoreResult flagged = scorer.evaluate(withSummaryOnly, parsed, List.of(
+                ReceiptRuleResult.flag("ItemsSumRule", "ITEMS_SUM_MISMATCH", "Differs")
+        ));
+        assertEquals(55, flagged.score());
+        assertEquals(ReceiptScanStatus.DO_WERYFIKACJI, flagged.recommendedStatus());
     }
 }
