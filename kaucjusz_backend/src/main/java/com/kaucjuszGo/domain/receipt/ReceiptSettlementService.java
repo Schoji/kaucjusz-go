@@ -74,6 +74,8 @@ public class ReceiptSettlementService {
         boolean fallbackMode = confidenceScore != null && confidenceScore.fallbackOcrMode();
         double rewardMultiplier = confidenceScore != null ? confidenceScore.rewardMultiplier() : 1.0;
         Integer depositGrosze = parsed != null ? parsed.depositAmountGrosze() : null;
+        Integer nonDepositGrosze = parsed != null ? parsed.nonDepositAmountGrosze() : null;
+        Integer totalGrosze = resolveTotalGrosze(parsed);
 
         if (extraction == null || !extraction.hasBarcode() || barcodeHash == null || parsed == null) {
             return new FinalizeReceiptScanCommand(
@@ -91,7 +93,9 @@ public class ReceiptSettlementService {
             );
         }
 
-        if (depositGrosze != null && (depositGrosze < 0 || depositGrosze > MAX_SUPPORTED_DEPOSIT_GROSZE)) {
+        if ((depositGrosze != null && depositGrosze < 0)
+                || (nonDepositGrosze != null && nonDepositGrosze < 0)
+                || (totalGrosze != null && (totalGrosze < 0 || totalGrosze > MAX_SUPPORTED_DEPOSIT_GROSZE))) {
             return new FinalizeReceiptScanCommand(
                     scanId,
                     ReceiptScanStatus.ODRZUCONY,
@@ -108,7 +112,7 @@ public class ReceiptSettlementService {
         }
 
         if (parsed.status() == ReceiptScanStatus.ODRZUCONY) {
-            ReceiptRejectionReason reason = (depositGrosze != null && depositGrosze <= 0)
+            ReceiptRejectionReason reason = (totalGrosze != null && totalGrosze <= 0)
                     ? ReceiptRejectionReason.ZERO_DEPOSIT
                     : ReceiptRejectionReason.VALIDATION_FAILED;
             return new FinalizeReceiptScanCommand(
@@ -118,7 +122,7 @@ public class ReceiptSettlementService {
                     receiptFingerprint,
                     reason,
                     storeName,
-                    toZlotyAmount(depositGrosze),
+                    toZlotyAmount(totalGrosze),
                     0,
                     0,
                     printedAt,
@@ -126,7 +130,7 @@ public class ReceiptSettlementService {
             );
         }
 
-        if (depositGrosze != null && depositGrosze <= 0) {
+        if (totalGrosze != null && totalGrosze <= 0) {
             return new FinalizeReceiptScanCommand(
                     scanId,
                     ReceiptScanStatus.ODRZUCONY,
@@ -150,8 +154,8 @@ public class ReceiptSettlementService {
                     receiptFingerprint,
                     null,
                     storeName,
-                    toZlotyAmount(depositGrosze),
-                    estimateBottlesCount(depositGrosze),
+                    toZlotyAmount(totalGrosze),
+                    estimateBottlesCount(depositGrosze, nonDepositGrosze, totalGrosze),
                     0,
                     printedAt,
                     fallbackMode
@@ -159,7 +163,7 @@ public class ReceiptSettlementService {
         }
 
         if (parsed.status() == ReceiptScanStatus.ZAAKCEPTOWANY) {
-            if (depositGrosze == null) {
+            if (totalGrosze == null) {
                 return new FinalizeReceiptScanCommand(
                         scanId,
                         ReceiptScanStatus.ODRZUCONY,
@@ -175,7 +179,7 @@ public class ReceiptSettlementService {
                 );
             }
 
-            int points = pointsCalculator.calculatePoints(depositGrosze, rewardMultiplier);
+            int points = pointsCalculator.calculatePoints(totalGrosze, rewardMultiplier);
             if (points <= 0) {
                 return new FinalizeReceiptScanCommand(
                         scanId,
@@ -184,8 +188,8 @@ public class ReceiptSettlementService {
                         receiptFingerprint,
                         null,
                         storeName,
-                        toZlotyAmount(depositGrosze),
-                        estimateBottlesCount(depositGrosze),
+                        toZlotyAmount(totalGrosze),
+                        estimateBottlesCount(depositGrosze, nonDepositGrosze, totalGrosze),
                         0,
                         printedAt,
                         fallbackMode
@@ -199,8 +203,8 @@ public class ReceiptSettlementService {
                     receiptFingerprint,
                     null,
                     storeName,
-                    toZlotyAmount(depositGrosze),
-                    estimateBottlesCount(depositGrosze),
+                    toZlotyAmount(totalGrosze),
+                    estimateBottlesCount(depositGrosze, nonDepositGrosze, totalGrosze),
                     points,
                     printedAt,
                     fallbackMode
@@ -210,15 +214,27 @@ public class ReceiptSettlementService {
         throw new IllegalArgumentException("Unsupported analyzer receipt status: " + parsed.status());
     }
 
+    private Integer resolveTotalGrosze(ParsedReceipt parsed) {
+        if (parsed == null) {
+            return null;
+        }
+        return parsed.totalAmountGrosze() != null ? parsed.totalAmountGrosze() : parsed.depositAmountGrosze();
+    }
+
     private BigDecimal toZlotyAmount(Integer grosze) {
         return grosze != null ? BigDecimal.valueOf(grosze, 2) : null;
     }
 
-    private int estimateBottlesCount(Integer depositGrosze) {
-        if (depositGrosze == null || depositGrosze <= 0) {
-            return 0;
-        }
+    private int estimateBottlesCount(Integer depositGrosze, Integer nonDepositGrosze, Integer totalGrosze) {
         int depositUnit = Math.max(1, properties.getDepositUnitGrosze());
-        return depositGrosze / depositUnit;
+        int nonDepositUnit = Math.max(1, properties.getNonDepositUnitGrosze());
+
+        if (depositGrosze == null && nonDepositGrosze == null) {
+            return (totalGrosze != null && totalGrosze > 0) ? totalGrosze / depositUnit : 0;
+        }
+
+        int depositCount = (depositGrosze != null && depositGrosze > 0) ? depositGrosze / depositUnit : 0;
+        int nonDepositCount = (nonDepositGrosze != null && nonDepositGrosze > 0) ? nonDepositGrosze / nonDepositUnit : 0;
+        return depositCount + nonDepositCount;
     }
 }
