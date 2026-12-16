@@ -1,10 +1,12 @@
 package com.kaucjuszGo.domain.receipt.reader;
 
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import javax.imageio.ImageIO;
 
@@ -28,6 +30,8 @@ import com.kaucjuszGo.domain.receipt.ocr.ReceiptMetadataExtractor.ExtractedRecei
 public class BarcodeAndOcrReceiptReader implements ReceiptReader {
 
     private static final Logger log = LoggerFactory.getLogger(BarcodeAndOcrReceiptReader.class);
+    // Wirtualne watki (Java 21) nie blokuja ForkJoinPool.commonPool podczas czekania na proces Tesseract
+    private static final ExecutorService OCR_EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
 
     private final BarcodeOnlyReceiptReader barcodeReader;
     private final AmountRegionCropper amountRegionCropper;
@@ -43,7 +47,8 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
             OcrAmountParser ocrAmountParser,
             ReceiptScannerProperties properties
     ) {
-        this(barcodeReader, amountRegionCropper, ocrEngine, ocrAmountParser, new ReceiptMetadataExtractor(), properties);
+        this(barcodeReader, amountRegionCropper, ocrEngine, ocrAmountParser,
+                new ReceiptMetadataExtractor(), properties);
     }
 
     @Autowired
@@ -69,15 +74,20 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
             return new RawReceiptExtraction(null, null);
         }
 
-        final byte[] imageBytes;
+        final BufferedImage image;
         try {
-            imageBytes = imageStream.readAllBytes();
+            image = ImageIO.read(imageStream);
         } catch (IOException e) {
-            log.warn("Failed to read receipt image bytes", e);
+            log.warn("Failed to read receipt image stream", e);
             return new RawReceiptExtraction(null, null);
         }
 
-        RawReceiptExtraction barcodeResult = barcodeReader.extract(new ByteArrayInputStream(imageBytes));
+        if (image == null) {
+            log.warn("Uploaded file is not a supported image format");
+            return new RawReceiptExtraction(null, null);
+        }
+
+        RawReceiptExtraction barcodeResult = barcodeReader.extract(image);
 
         if (!properties.isOcrEnabled()
                 || !barcodeResult.hasBarcode()
@@ -86,7 +96,6 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
         }
 
         try {
-            BufferedImage image = ImageIO.read(new ByteArrayInputStream(imageBytes));
             AlignedBarcodeCrop alignedCrop = amountRegionCropper.locateAndCropAboveBarcode(
                     image,
                     barcodeResult.barcodeBounds()
@@ -95,29 +104,34 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
                 return barcodeResult;
             }
 
-            PreparedOcrRegion prepared = amountRegionCropper.prepareRegionForOcr(alignedCrop.rawCrop());
-            String rawOcrText = null;
-            Integer ocrAmountGrosze = null;
-            if (prepared != null) {
-                Optional<String> bannerText = ocrEngine.recognizeText(prepared.image());
-                if (bannerText.isPresent()) {
-                    rawOcrText = bannerText.get();
-                    ocrAmountGrosze = ocrAmountParser.parseAmountGrosze(rawOcrText).orElse(null);
+            Optional<String> bannerText;
+            Optional<String> fullText = Optional.empty();
+
+            if (properties.isFullReceiptOcrEnabled()) {
+                CompletableFuture<Optional<String>> bannerFuture = CompletableFuture.supplyAsync(
+                        () -> recognizeBannerText(alignedCrop),
+                        OCR_EXECUTOR
+                );
+                try {
+                    fullText = recognizeFullReceiptText(alignedCrop);
+                    bannerText = bannerFuture.join();
+                } catch (RuntimeException e) {
+                    bannerFuture.cancel(true);
+                    throw e;
                 }
+            } else {
+                bannerText = recognizeBannerText(alignedCrop);
             }
 
-            String fullReceiptOcrText = null;
-            ExtractedReceiptMetadata metadata = ExtractedReceiptMetadata.empty();
-            if (properties.isFullReceiptOcrEnabled()) {
-                BufferedImage receiptStrip = amountRegionCropper.cropFullReceiptStrip(alignedCrop);
-                if (receiptStrip != null) {
-                    Optional<String> fullText = ocrEngine.recognizeFullText(receiptStrip);
-                    if (fullText.isPresent()) {
-                        fullReceiptOcrText = fullText.get();
-                        metadata = metadataExtractor.extract(fullReceiptOcrText);
-                    }
-                }
-            }
+            String rawOcrText = bannerText.orElse(null);
+            Integer ocrAmountGrosze = bannerText
+                    .flatMap(ocrAmountParser::parseAmountGrosze)
+                    .orElse(null);
+
+            String fullReceiptOcrText = fullText.orElse(null);
+            ExtractedReceiptMetadata metadata = fullText
+                    .map(metadataExtractor::extract)
+                    .orElseGet(ExtractedReceiptMetadata::empty);
 
             return new RawReceiptExtraction(
                     barcodeResult.rawBarcode(),
@@ -136,6 +150,26 @@ public class BarcodeAndOcrReceiptReader implements ReceiptReader {
         } catch (Exception e) {
             log.warn("OCR extraction failed, falling back to barcode-only result", e);
             return barcodeResult;
+        }
+    }
+
+    private Optional<String> recognizeBannerText(AlignedBarcodeCrop alignedCrop) {
+        try {
+            PreparedOcrRegion prepared = amountRegionCropper.prepareRegionForOcr(alignedCrop.rawCrop());
+            return prepared == null ? Optional.empty() : ocrEngine.recognizeText(prepared.image());
+        } catch (Exception e) {
+            log.warn("Banner OCR failed", e);
+            return Optional.empty();
+        }
+    }
+
+    private Optional<String> recognizeFullReceiptText(AlignedBarcodeCrop alignedCrop) {
+        try {
+            BufferedImage receiptStrip = amountRegionCropper.cropFullReceiptStrip(alignedCrop);
+            return receiptStrip == null ? Optional.empty() : ocrEngine.recognizeFullText(receiptStrip);
+        } catch (Exception e) {
+            log.warn("Full-receipt OCR failed", e);
+            return Optional.empty();
         }
     }
 }

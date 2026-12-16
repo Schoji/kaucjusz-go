@@ -12,6 +12,9 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.imageio.ImageIO;
 
@@ -74,6 +77,55 @@ class BarcodeAndOcrReceiptReaderTest {
         assertEquals("201005802016501240264859", result.rawBarcode());
         assertFalse(result.hasOcrAmount());
         assertNull(result.rawOcrText());
+    }
+
+    @Test
+    void shouldRunBannerAndFullReceiptOcrConcurrently() throws Exception {
+        ReceiptScannerProperties props = new ReceiptScannerProperties();
+        props.setOcrEnabled(true);
+        props.setFullReceiptOcrEnabled(true);
+
+        CountDownLatch bothStarted = new CountDownLatch(2);
+        AtomicBoolean ranConcurrently = new AtomicBoolean(false);
+        OcrEngine concurrentEngine = new OcrEngine() {
+            @Override
+            public Optional<String> recognizeText(BufferedImage image) {
+                bothStarted.countDown();
+                awaitBoth();
+                return Optional.of("PLN 24.00");
+            }
+
+            @Override
+            public Optional<String> recognizeFullText(BufferedImage image) {
+                bothStarted.countDown();
+                awaitBoth();
+                return Optional.of("Kaufland\n1 x Skrzynka Kozel 8,00zl\n2 x Skrzynka Lech 16,00zl\n3 24,00zl");
+            }
+
+            private void awaitBoth() {
+                try {
+                    if (bothStarted.await(2, TimeUnit.SECONDS)) {
+                        ranConcurrently.set(true);
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        };
+
+        BarcodeAndOcrReceiptReader reader = new BarcodeAndOcrReceiptReader(
+                new BarcodeOnlyReceiptReader(),
+                new AmountRegionCropper(),
+                concurrentEngine,
+                new OcrAmountParser(),
+                props
+        );
+
+        byte[] receiptPng = createSyntheticReceiptPng("9670484904184040068001027286", "24,00zl");
+        RawReceiptExtraction result = reader.extract(new ByteArrayInputStream(receiptPng));
+
+        assertTrue(ranConcurrently.get());
+        assertEquals(2400, result.ocrAmountGrosze());
     }
 
     private static byte[] createSyntheticReceiptPng(String code, String bannerText) throws Exception {

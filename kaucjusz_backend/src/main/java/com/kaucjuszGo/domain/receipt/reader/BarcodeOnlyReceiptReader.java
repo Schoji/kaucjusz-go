@@ -86,6 +86,14 @@ public class BarcodeOnlyReceiptReader implements ReceiptReader {
             return new RawReceiptExtraction(null, null);
         }
 
+        return extract(originalImage);
+    }
+
+    public RawReceiptExtraction extract(BufferedImage originalImage) {
+        if (originalImage == null) {
+            return new RawReceiptExtraction(null, null);
+        }
+
         BufferedImage grayscaleImage = toGrayscale(originalImage);
         FallbackHolder shortFallback = new FallbackHolder();
 
