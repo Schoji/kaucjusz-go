@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:kaucjusz_go/models/receipt_scan.dart';
 import 'package:kaucjusz_go/receipt/widgets/receipt_bottom_sheet.dart';
+import 'package:kaucjusz_go/service/database_service.dart';
+import 'package:kaucjusz_go/service/user_service.dart';
 
 Future<CameraController> initCamera() async {
   final availableCams = await availableCameras();
@@ -37,8 +40,8 @@ class ReceiptPage extends StatefulWidget {
 
 class _ReceiptPageState extends State<ReceiptPage> {
   late Future<CameraController> controllerFuture;
-
   late AppLifecycleListener _lifecycleListener;
+  bool _isScanning = false;
 
   @override
   void initState() {
@@ -58,6 +61,60 @@ class _ReceiptPageState extends State<ReceiptPage> {
 
     _lifecycleListener.dispose();
     super.dispose();
+  }
+
+  Future<ReceiptScan> _scanReceipt() async {
+    final controller = await controllerFuture;
+    final file = await controller.takePicture();
+
+    var scan = await DatabaseService().uploadReceipt(file.path, null);
+
+    while (!scan.status.isFinal) {
+      await Future.delayed(Duration(seconds: 1));
+      scan = await DatabaseService().getReceiptScan(scan.id);
+    }
+
+    return scan;
+  }
+
+  Future<void> takePicture() async {
+    if (_isScanning) return;
+    setState(() => _isScanning = true);
+    try {
+      final future = _scanReceipt();
+
+      if (!mounted) return;
+
+      await showModalBottomSheet(
+        showDragHandle: true,
+        context: context,
+        builder: (context) => FutureBuilder(
+          future: future,
+          builder: (context, asyncSnapshot) {
+            if (asyncSnapshot.connectionState != .done) {
+              return ReceiptBottomSheet(status: .waiting);
+            }
+            if (asyncSnapshot.hasError) {
+              return ReceiptBottomSheet(status: .failure);
+            }
+
+            final data = asyncSnapshot.data!;
+            return ReceiptBottomSheet(
+              status: data.status == .zaakceptowany ? .success : .failure,
+              scan: data,
+            );
+          },
+        ),
+      );
+
+      await UserService().load();
+    } catch (error) {
+      debugPrint(error.toString());
+    } finally {
+      if (mounted) {
+        setState(() => _isScanning = false);
+      }
+    }
   }
 
   @override
@@ -108,13 +165,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
                     child: FloatingActionButton.large(
                       elevation: 1,
                       shape: const CircleBorder(),
-                      onPressed: () => showModalBottomSheet(
-                        showDragHandle: true,
-                        context: context,
-                        builder: (context) => ReceiptBottomSheet(
-                          status: ReceiptSheetStatus.failure,
-                        ),
-                      ),
+                      onPressed: !_isScanning ? takePicture : null,
                       child: Icon(Icons.photo_camera_outlined, size: 36),
                     ),
                   ),

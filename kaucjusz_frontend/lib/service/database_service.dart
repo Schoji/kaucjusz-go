@@ -1,5 +1,6 @@
 import 'package:kaucjusz_go/models/pet_state.dart';
 import 'package:kaucjusz_go/models/ranking.dart';
+import 'package:kaucjusz_go/models/receipt_scan.dart';
 import 'package:kaucjusz_go/models/reviews.dart';
 import 'package:kaucjusz_go/models/user_sync.dart';
 import 'package:kaucjusz_go/models/vending_machine.dart';
@@ -67,6 +68,43 @@ class DatabaseService {
     return data
         .map((e) => VendingMachine.fromJson(e as Map<String, dynamic>))
         .toList();
+  }
+
+  Future<ReceiptScan> uploadReceipt(String imagePath, LatLng? location) async {
+    final uri = Uri.parse("$databaseUrl/receipts");
+
+    final request = http.MultipartRequest("POST", uri);
+    request.headers.addAll(await _headers({}));
+    request.files.add(await http.MultipartFile.fromPath("image", imagePath));
+    if (location != null) {
+      request.fields["longitude"] = location.longitude.toString();
+      request.fields["latitude"] = location.latitude.toString();
+    }
+
+    final streamed = await request.send().timeout(timeoutDuration);
+    final response = await http.Response.fromStream(streamed);
+
+    if (response.statusCode != 202) {
+      throw Exception("HTTP ${response.statusCode}: ${response.body}");
+    }
+
+    final data = jsonDecode(response.body);
+    return ReceiptScan.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<ReceiptScan> getReceiptScan(String id) async {
+    final uri = Uri.parse("$databaseUrl/receipts/$id");
+
+    final response = await http
+        .get(uri, headers: await _headers({}))
+        .timeout(timeoutDuration);
+
+    if (response.statusCode != 200) {
+      throw Exception("HTTP ${response.statusCode}: ${response.body}");
+    }
+
+    final data = jsonDecode(response.body);
+    return ReceiptScan.fromJson(data as Map<String, dynamic>);
   }
 
   Future<VendingMachineDetails> getVendingMachine(String id) async {

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:kaucjusz_go/models/receipt_scan.dart';
 import 'package:kaucjusz_go/widgets/theme_extensions.dart';
 
-enum ReceiptSheetStatus { success, failure }
+enum ReceiptSheetStatus { success, failure, waiting }
 
 class ReceiptBottomSheet extends StatelessWidget {
-  const ReceiptBottomSheet({super.key, required this.status});
+  const ReceiptBottomSheet({super.key, required this.status, this.scan});
+
+  final ReceiptScan? scan;
 
   final ReceiptSheetStatus
   status; // decides whether successfull modal is displayed or not
@@ -13,6 +16,12 @@ class ReceiptBottomSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    if (status == .waiting) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 48),
+        child: Center(heightFactor: 1, child: CircularProgressIndicator()),
+      );
+    }
     return SizedBox(
       width: double.infinity,
       child: Padding(
@@ -32,7 +41,7 @@ class ReceiptBottomSheet extends StatelessWidget {
               width: 260,
               child: Text(
                 status == ReceiptSheetStatus.success
-                    ? "90 opakowań • 9 zł kaucji"
+                    ? "${scan?.bottlesCount} opakowań • ${scan?.depositAmount?.toStringAsFixed(2)} zł kaucji"
                     : "Nie udało się zeskanować paragonu. Sprawdź czy jest dobrze oświetlony i czy mieści się w kadrze.",
                 style: t.textTheme.labelLarge,
                 textAlign: TextAlign.center,
@@ -58,7 +67,7 @@ class ReceiptBottomSheet extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: Text(
-                          "+67 pkt",
+                          "+${scan?.pointsAwarded} pkt",
                           style: t.textTheme.headlineLargeEmphasized,
                         ),
                       ),
