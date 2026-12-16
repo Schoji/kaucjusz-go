@@ -5,6 +5,8 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBuffer;
+import java.awt.image.DataBufferByte;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.EnumMap;
@@ -24,17 +26,29 @@ import com.google.zxing.DecodeHintType;
 import com.google.zxing.LuminanceSource;
 import com.google.zxing.MultiFormatReader;
 import com.google.zxing.NotFoundException;
+import com.google.zxing.PlanarYUVLuminanceSource;
+import com.google.zxing.ReaderException;
 import com.google.zxing.Result;
 import com.google.zxing.ResultPoint;
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
+import com.google.zxing.common.BitArray;
+import com.google.zxing.common.BitMatrix;
 import com.google.zxing.common.GlobalHistogramBinarizer;
 import com.google.zxing.common.HybridBinarizer;
+import com.google.zxing.oned.MultiFormatOneDReader;
 
 @Component
 public class BarcodeOnlyReceiptReader implements ReceiptReader {
 
     private static final Logger log = LoggerFactory.getLogger(BarcodeOnlyReceiptReader.class);
     private static final int MIN_VOUCHER_BARCODE_LENGTH = 16;
+    // Minimalny 16-cyfrowy CODE_128 (Code Set C) ma 67 paskow / 66 przejsc; odrzucamy puste wiersze
+    private static final int MIN_ROW_TRANSITIONS = 45;
+    private static final int ENHANCED_ROW_STEP = 4;
+    private static final int LOCAL_THRESHOLD_RADIUS = 20;
+    private static final int LOCAL_THRESHOLD_BIAS = 8;
+    // Jednowymiarowy filtr wyostrzajacy [-2, 5, -2] poprawiajacy krawedzie pionowych paskow po skosie/kompresji
+    private static final int HORIZONTAL_SHARPEN_WEIGHT = 2;
     private static final int[] ROTATION_ANGLES = {
             0, -5, 5, -10, 10, -15, 15, -20, 20, -25, 25, -30, 30, -35, 35, 90, 180, 270
     };
@@ -72,60 +86,286 @@ public class BarcodeOnlyReceiptReader implements ReceiptReader {
             return new RawReceiptExtraction(null, null);
         }
 
-        RawReceiptExtraction shortFallback = null;
+        BufferedImage grayscaleImage = toGrayscale(originalImage);
+        FallbackHolder shortFallback = new FallbackHolder();
 
+        // Przebieg 1 (szybki): standardowy odczyt ZXing po globalnym histogramie wiersza
+        MultiFormatReader fastReader = new MultiFormatReader();
+        fastReader.setHints(decodeHints);
         for (int angle : ROTATION_ANGLES) {
-            BufferedImage candidate = (angle == 0) ? originalImage : rotateImage(originalImage, angle);
-            Optional<Result> decoded = tryDecodeBarcode(candidate);
+            BufferedImage candidate = (angle == 0) ? grayscaleImage : rotateImage(grayscaleImage, angle);
+            Optional<Result> decoded = tryDecodeFast(candidate, fastReader);
             if (decoded.isPresent()) {
-                Result result = decoded.get();
-                String normalized = normalizeBarcodeText(result.getText());
-                String format = result.getBarcodeFormat() != null
-                        ? result.getBarcodeFormat().name()
-                        : "UNKNOWN";
-                if (normalized != null && normalized.length() >= MIN_VOUCHER_BARCODE_LENGTH) {
-                    BarcodeBounds bounds = extractBounds(result, angle, candidate.getWidth(), candidate.getHeight());
-                    log.debug("Decoded barcode [format={}, rotation={}]: {}", format, angle, normalized);
-                    return new RawReceiptExtraction(normalized, format, bounds, null, null);
-                }
-                if (shortFallback == null && normalized != null && !normalized.isEmpty()) {
-                    BarcodeBounds bounds = extractBounds(result, angle, candidate.getWidth(), candidate.getHeight());
-                    shortFallback = new RawReceiptExtraction(normalized, format, bounds, null, null);
+                Optional<RawReceiptExtraction> voucher = acceptOrRememberShort(
+                        decoded.get(), angle, candidate.getWidth(), candidate.getHeight(), "fast", shortFallback);
+                if (voucher.isPresent()) {
+                    return voucher.get();
                 }
             }
         }
 
-        if (shortFallback != null) {
+        // Przebieg 2 (awaryjny): adaptacyjna binaryzacja 2D, progowanie lokalne i wyostrzenie poziome.
+        // W ZXing 3.5.3 HybridBinarizer dziedziczy getBlackRow() z GlobalHistogramBinarizer (1 prog na caly wiersz),
+        // wiec cienie i ciemne tlo psuly odczyt 1D. Tutaj pobieramy prawdziwa macierz 2D blokow 40x40.
+        MultiFormatOneDReader oneDReader = new MultiFormatOneDReader(decodeHints);
+        for (int angle : ROTATION_ANGLES) {
+            BufferedImage candidate = (angle == 0) ? grayscaleImage : rotateImage(grayscaleImage, angle);
+            int width = candidate.getWidth();
+            int height = candidate.getHeight();
+            byte[] grayBytes = extractGrayBytes(candidate);
+
+            Optional<RawReceiptExtraction> hybridMatrix = decodeViaHybridMatrix(
+                    grayBytes, width, height, oneDReader, angle, "hybrid-2d", shortFallback);
+            if (hybridMatrix.isPresent()) {
+                return hybridMatrix.get();
+            }
+
+            Optional<RawReceiptExtraction> localMean = decodeViaLocalMean(
+                    grayBytes, width, height, oneDReader, angle, shortFallback);
+            if (localMean.isPresent()) {
+                return localMean.get();
+            }
+
+            if (width >= 3) {
+                byte[] sharpened = sharpenHorizontally(grayBytes, width, height);
+                Optional<RawReceiptExtraction> sharpenedHybrid = decodeViaHybridMatrix(
+                        sharpened, width, height, oneDReader, angle, "sharpen-hybrid-2d", shortFallback);
+                if (sharpenedHybrid.isPresent()) {
+                    return sharpenedHybrid.get();
+                }
+            }
+        }
+
+        if (shortFallback.value != null) {
             log.debug("Falling back to short barcode [format={}]: {}",
-                    shortFallback.barcodeFormat(), shortFallback.rawBarcode());
-            return shortFallback;
+                    shortFallback.value.barcodeFormat(), shortFallback.value.rawBarcode());
+            return shortFallback.value;
         }
 
         log.info("No barcode found in receipt image across tested rotation angles");
         return new RawReceiptExtraction(null, null);
     }
 
-    private Optional<Result> tryDecodeBarcode(BufferedImage image) {
-        LuminanceSource source = new BufferedImageLuminanceSource(image);
-
-        Optional<Result> hybridResult = decodeWithBitmap(new BinaryBitmap(new HybridBinarizer(source)));
-        if (hybridResult.isPresent()) {
-            return hybridResult;
-        }
-
-        return decodeWithBitmap(new BinaryBitmap(new GlobalHistogramBinarizer(source)));
-    }
-
-    private Optional<Result> decodeWithBitmap(BinaryBitmap bitmap) {
-        MultiFormatReader reader = new MultiFormatReader();
-        reader.setHints(decodeHints);
+    private Optional<Result> tryDecodeFast(BufferedImage grayscaleImage, MultiFormatReader reader) {
+        // BufferedImageLuminanceSource wspiera obrot 90° wewnatrz TRY_HARDER (np. kody pionowe i 90°±35°)
+        LuminanceSource source = new BufferedImageLuminanceSource(grayscaleImage);
         try {
-            return Optional.ofNullable(reader.decodeWithState(bitmap));
+            return Optional.ofNullable(reader.decodeWithState(new BinaryBitmap(new GlobalHistogramBinarizer(source))));
         } catch (NotFoundException e) {
             return Optional.empty();
         } finally {
             reader.reset();
         }
+    }
+
+    private Optional<RawReceiptExtraction> decodeViaHybridMatrix(
+            byte[] grayBytes,
+            int width,
+            int height,
+            MultiFormatOneDReader oneDReader,
+            int angle,
+            String mode,
+            FallbackHolder shortFallback
+    ) {
+        LuminanceSource source = new PlanarYUVLuminanceSource(
+                grayBytes, width, height, 0, 0, width, height, false);
+        final BitMatrix blackMatrix;
+        try {
+            blackMatrix = new HybridBinarizer(source).getBlackMatrix();
+        } catch (NotFoundException e) {
+            return Optional.empty();
+        }
+
+        BitArray row = new BitArray(width);
+        int middleY = height / 2;
+        int maxSteps = (height / ENHANCED_ROW_STEP) + 1;
+        for (int i = 0; i < maxSteps; i++) {
+            int y = centerOutwardRow(middleY, i);
+            if (y < 0 || y >= height) {
+                continue;
+            }
+            blackMatrix.getRow(y, row);
+            if (countTransitionsUpTo(row, width, MIN_ROW_TRANSITIONS) < MIN_ROW_TRANSITIONS) {
+                continue;
+            }
+            Result result = tryDecodeRow(oneDReader, y, row, width);
+            if (result != null) {
+                Optional<RawReceiptExtraction> voucher = acceptOrRememberShort(
+                        result, angle, width, height, mode, shortFallback);
+                if (voucher.isPresent()) {
+                    return voucher;
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private Optional<RawReceiptExtraction> decodeViaLocalMean(
+            byte[] grayBytes,
+            int width,
+            int height,
+            MultiFormatOneDReader oneDReader,
+            int angle,
+            FallbackHolder shortFallback
+    ) {
+        int[] prefixSum = new int[width + 1];
+        BitArray row = new BitArray(width);
+        int middleY = height / 2;
+        int maxSteps = (height / ENHANCED_ROW_STEP) + 1;
+        for (int i = 0; i < maxSteps; i++) {
+            int y = centerOutwardRow(middleY, i);
+            if (y < 0 || y >= height) {
+                continue;
+            }
+            int rowOffset = y * width;
+            for (int x = 0; x < width; x++) {
+                prefixSum[x + 1] = prefixSum[x] + (grayBytes[rowOffset + x] & 0xFF);
+            }
+            row.clear();
+            int transitions = 0;
+            boolean previousBlack = false;
+            for (int x = 0; x < width; x++) {
+                int pixel = grayBytes[rowOffset + x] & 0xFF;
+                int windowStart = Math.max(0, x - LOCAL_THRESHOLD_RADIUS);
+                int windowEnd = Math.min(width - 1, x + LOCAL_THRESHOLD_RADIUS);
+                int windowSum = prefixSum[windowEnd + 1] - prefixSum[windowStart];
+                int windowLength = windowEnd - windowStart + 1;
+                boolean isBlack = (pixel - LOCAL_THRESHOLD_BIAS) * windowLength < windowSum;
+                if (isBlack) {
+                    row.set(x);
+                }
+                if (isBlack != previousBlack) {
+                    transitions++;
+                    previousBlack = isBlack;
+                }
+            }
+            if (transitions < MIN_ROW_TRANSITIONS) {
+                continue;
+            }
+            Result result = tryDecodeRow(oneDReader, y, row, width);
+            if (result != null) {
+                Optional<RawReceiptExtraction> voucher = acceptOrRememberShort(
+                        result, angle, width, height, "local-mean", shortFallback);
+                if (voucher.isPresent()) {
+                    return voucher;
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private Result tryDecodeRow(MultiFormatOneDReader reader, int y, BitArray row, int width) {
+        try {
+            return reader.decodeRow(y, row, decodeHints);
+        } catch (ReaderException ignored) {
+            // Probujemy rowniez odczytu w przeciwna strone (paragon do gory nogami)
+        }
+        row.reverse();
+        try {
+            Result reversed = reader.decodeRow(y, row, decodeHints);
+            flipResultPointsHorizontally(reversed, width);
+            return reversed;
+        } catch (ReaderException ignored) {
+            return null;
+        }
+    }
+
+    private static Optional<RawReceiptExtraction> acceptOrRememberShort(
+            Result result,
+            int angle,
+            int imgWidth,
+            int imgHeight,
+            String mode,
+            FallbackHolder shortFallback
+    ) {
+        String normalized = normalizeBarcodeText(result.getText());
+        String format = result.getBarcodeFormat() != null
+                ? result.getBarcodeFormat().name()
+                : "UNKNOWN";
+        if (normalized != null && normalized.length() >= MIN_VOUCHER_BARCODE_LENGTH) {
+            BarcodeBounds bounds = extractBounds(result, angle, imgWidth, imgHeight);
+            log.debug("Decoded barcode [mode={}, format={}, rotation={}]: {}", mode, format, angle, normalized);
+            return Optional.of(new RawReceiptExtraction(normalized, format, bounds, null, null));
+        }
+        if (shortFallback.value == null && normalized != null && !normalized.isEmpty()) {
+            BarcodeBounds bounds = extractBounds(result, angle, imgWidth, imgHeight);
+            shortFallback.value = new RawReceiptExtraction(normalized, format, bounds, null, null);
+        }
+        return Optional.empty();
+    }
+
+    private static BufferedImage toGrayscale(BufferedImage src) {
+        int width = src.getWidth();
+        int height = src.getHeight();
+        if (src.getType() == BufferedImage.TYPE_BYTE_GRAY && src.getRaster().getParent() == null) {
+            DataBuffer buffer = src.getRaster().getDataBuffer();
+            if (buffer instanceof DataBufferByte byteBuffer
+                    && byteBuffer.getOffset() == 0
+                    && byteBuffer.getData().length == width * height) {
+                return src;
+            }
+        }
+        byte[] luminance = new BufferedImageLuminanceSource(src).getMatrix();
+        BufferedImage grayscale = new BufferedImage(width, height, BufferedImage.TYPE_BYTE_GRAY);
+        byte[] target = ((DataBufferByte) grayscale.getRaster().getDataBuffer()).getData();
+        System.arraycopy(luminance, 0, target, 0, luminance.length);
+        return grayscale;
+    }
+
+    private static byte[] extractGrayBytes(BufferedImage grayscaleImage) {
+        return ((DataBufferByte) grayscaleImage.getRaster().getDataBuffer()).getData();
+    }
+
+    private static byte[] sharpenHorizontally(byte[] grayBytes, int width, int height) {
+        byte[] sharpened = new byte[grayBytes.length];
+        int centerWeight = 1 + 2 * HORIZONTAL_SHARPEN_WEIGHT;
+        for (int y = 0; y < height; y++) {
+            int rowOffset = y * width;
+            sharpened[rowOffset] = grayBytes[rowOffset];
+            sharpened[rowOffset + width - 1] = grayBytes[rowOffset + width - 1];
+            for (int x = 1; x < width - 1; x++) {
+                int center = grayBytes[rowOffset + x] & 0xFF;
+                int left = grayBytes[rowOffset + x - 1] & 0xFF;
+                int right = grayBytes[rowOffset + x + 1] & 0xFF;
+                int value = centerWeight * center - HORIZONTAL_SHARPEN_WEIGHT * (left + right);
+                sharpened[rowOffset + x] = (byte) (value < 0 ? 0 : Math.min(255, value));
+            }
+        }
+        return sharpened;
+    }
+
+    private static int centerOutwardRow(int middleY, int index) {
+        int stepOffset = (index + 1) / 2;
+        boolean below = (index & 1) == 0;
+        return middleY + (below ? stepOffset : -stepOffset) * ENHANCED_ROW_STEP;
+    }
+
+    private static int countTransitionsUpTo(BitArray row, int width, int limit) {
+        int transitions = 0;
+        int x = row.getNextSet(0);
+        boolean isBlack = true;
+        while (x < width && transitions < limit) {
+            transitions++;
+            x = isBlack ? row.getNextUnset(x) : row.getNextSet(x);
+            isBlack = !isBlack;
+        }
+        return transitions;
+    }
+
+    private static void flipResultPointsHorizontally(Result result, int width) {
+        ResultPoint[] points = result.getResultPoints();
+        if (points == null) {
+            return;
+        }
+        for (int i = 0; i < points.length; i++) {
+            if (points[i] != null) {
+                points[i] = new ResultPoint(width - points[i].getX() - 1, points[i].getY());
+            }
+        }
+    }
+
+    private static final class FallbackHolder {
+        RawReceiptExtraction value;
     }
 
     private static String normalizeBarcodeText(String raw) {
