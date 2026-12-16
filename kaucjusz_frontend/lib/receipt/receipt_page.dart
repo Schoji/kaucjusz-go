@@ -38,9 +38,15 @@ class ReceiptPage extends StatefulWidget {
 class _ReceiptPageState extends State<ReceiptPage> {
   late Future<CameraController> controllerFuture;
 
+  late AppLifecycleListener _lifecycleListener;
+
   @override
   void initState() {
     controllerFuture = initCamera();
+    _lifecycleListener = AppLifecycleListener(
+      onHide: () => controllerFuture.then((c) => c.dispose()),
+      onShow: () => setState(() => controllerFuture = initCamera()),
+    );
     super.initState();
   }
 
@@ -49,6 +55,8 @@ class _ReceiptPageState extends State<ReceiptPage> {
     controllerFuture
         .then((c) => c.dispose())
         .catchError((error) => print(error));
+
+    _lifecycleListener.dispose();
     super.dispose();
   }
 

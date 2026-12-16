@@ -23,6 +23,7 @@ RankingEntry _$RankingEntryFromJson(Map<String, dynamic> json) => RankingEntry(
   region: json['region'] as String,
   level: (json['level'] as num).toInt(),
   experience: (json['experience'] as num).toInt(),
+  photoUrl: json['photoUrl'] as String?,
 );
 
 Map<String, dynamic> _$RankingEntryToJson(RankingEntry instance) =>
@@ -33,6 +34,7 @@ Map<String, dynamic> _$RankingEntryToJson(RankingEntry instance) =>
       'region': instance.region,
       'level': instance.level,
       'experience': instance.experience,
+      'photoUrl': instance.photoUrl,
     };
 
 Ranking _$RankingFromJson(Map<String, dynamic> json) => Ranking(

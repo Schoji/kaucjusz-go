@@ -128,7 +128,10 @@ class SettingsPage extends StatelessWidget {
                               width: 2,
                             ),
                           ),
-                          child: UserAvatar(radius: 26),
+                          child: UserAvatar(
+                            radius: 26,
+                            photoUrl: UserService().profile?.photoUrl,
+                          ),
                         ),
                         Expanded(
                           child: ListenableBuilder(

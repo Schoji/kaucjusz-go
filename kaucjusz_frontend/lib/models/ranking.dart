@@ -24,6 +24,7 @@ class RankingEntry {
   final String region;
   final int level;
   final int experience;
+  final String? photoUrl;
 
   RankingEntry({
     required this.rank,
@@ -32,6 +33,7 @@ class RankingEntry {
     required this.region,
     required this.level,
     required this.experience,
+    this.photoUrl,
   });
 
   factory RankingEntry.fromJson(Map<String, dynamic> json) =>

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kaucjusz_go/service/user_service.dart';
 import 'package:kaucjusz_go/widgets/green_badge.dart';
 import 'package:kaucjusz_go/widgets/theme_extensions.dart';
 import 'package:kaucjusz_go/widgets/user_avatar.dart';
@@ -9,6 +10,7 @@ class RankRow extends StatelessWidget {
     required this.place,
     required this.username,
     required this.level,
+    this.photoUrl,
   }) : isUser = false;
 
   const RankRow.user({
@@ -16,11 +18,13 @@ class RankRow extends StatelessWidget {
     required this.place,
     required this.username,
     required this.level,
-  }) : isUser = true;
+  }) : isUser = true,
+       photoUrl = null;
 
   final int place;
   final String username;
   final int level;
+  final String? photoUrl;
 
   final bool isUser;
 
@@ -48,7 +52,12 @@ class RankRow extends StatelessWidget {
                     ),
             ),
             isUser
-                ? UserAvatar(radius: 21)
+                ? UserAvatar(
+                    radius: 21,
+                    photoUrl: UserService().profile?.photoUrl,
+                  )
+                : photoUrl != null
+                ? UserAvatar(radius: 21, photoUrl: photoUrl)
                 : CircleAvatar(radius: 21, child: Icon(Icons.person)),
             Expanded(
               child: Text(
