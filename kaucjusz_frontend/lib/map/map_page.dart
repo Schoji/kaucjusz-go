@@ -252,6 +252,8 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
             },
             initialCenter: defaultCenter,
             initialZoom: initialZoom,
+            minZoom: 5.8,
+            // TODO: cameraConstraint
           ),
           children: [
             TileLayer(
