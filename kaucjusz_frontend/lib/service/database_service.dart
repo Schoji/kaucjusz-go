@@ -58,7 +58,9 @@ class DatabaseService {
       },
     );
 
-    final response = await http.get(uri, headers: await _headers({}));
+    final response = await http
+        .get(uri, headers: await _headers({}))
+        .timeout(timeoutDuration);
 
     if (response.statusCode != 200) {
       throw Exception("HTTP ${response.statusCode}: ${response.body}");
@@ -110,7 +112,9 @@ class DatabaseService {
   Future<VendingMachineDetails> getVendingMachine(String id) async {
     final uri = Uri.parse("$databaseUrl/vending-machines/$id");
 
-    final response = await http.get(uri, headers: await _headers({}));
+    final response = await http
+        .get(uri, headers: await _headers({}))
+        .timeout(timeoutDuration);
 
     if (response.statusCode != 200) {
       throw Exception("HTTP ${response.statusCode}: ${response.body}");
@@ -123,7 +127,9 @@ class DatabaseService {
   Future<Reviews> getReviews(String id) async {
     final uri = Uri.parse("$databaseUrl/vending-machines/$id/reviews");
 
-    final response = await http.get(uri, headers: await _headers({}));
+    final response = await http
+        .get(uri, headers: await _headers({}))
+        .timeout(timeoutDuration);
 
     if (response.statusCode != 200) {
       throw Exception("HTTP ${response.statusCode}: ${response.body}");
@@ -178,11 +184,13 @@ class DatabaseService {
   Future<void> patchUser(String? nickname, String? region) async {
     final uri = Uri.parse("$databaseUrl/users/me");
 
-    final response = await http.post(
-      uri,
-      headers: await _headers({"Content-Type": "application/json"}),
-      body: jsonEncode({"nickname": nickname, "region": region}),
-    );
+    final response = await http
+        .post(
+          uri,
+          headers: await _headers({"Content-Type": "application/json"}),
+          body: jsonEncode({"nickname": nickname, "region": region}),
+        )
+        .timeout(timeoutDuration);
 
     if (response.statusCode != 201) {
       throw Exception("HTTP ${response.statusCode}: ${response.body}");
@@ -251,11 +259,13 @@ class DatabaseService {
       "$databaseUrl/vending-machines/$vendingMachineId/reviews",
     );
 
-    final response = await http.post(
-      uri,
-      headers: await _headers({"Content-Type": "application/json"}),
-      body: jsonEncode({"rating": rating, "comment": comment}),
-    );
+    final response = await http
+        .post(
+          uri,
+          headers: await _headers({"Content-Type": "application/json"}),
+          body: jsonEncode({"rating": rating, "comment": comment}),
+        )
+        .timeout(timeoutDuration);
 
     if (response.statusCode != 201) {
       throw Exception("HTTP ${response.statusCode}: ${response.body}");
@@ -265,7 +275,9 @@ class DatabaseService {
   Future<Ranking> getRanking(RankType type) async {
     final uri = Uri.parse("$databaseUrl/rankings/${type.name}");
 
-    final response = await http.get(uri, headers: await _headers({}));
+    final response = await http
+        .get(uri, headers: await _headers({}))
+        .timeout(timeoutDuration);
 
     if (response.statusCode != 200) {
       throw Exception("HTTP ${response.statusCode}: ${response.body}");

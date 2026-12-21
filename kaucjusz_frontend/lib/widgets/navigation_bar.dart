@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class NavBar extends StatelessWidget {
   const NavBar({super.key, required this.selectedIndex, this.onTap});
@@ -18,8 +19,8 @@ class NavBar extends StatelessWidget {
           label: 'Mapa',
         ),
         NavigationDestination(
-          icon: Icon(Icons.mood_outlined),
-          selectedIcon: Icon(Icons.mood),
+          icon: _KaucjuszIcon(filled: false),
+          selectedIcon: _KaucjuszIcon(filled: true),
           label: 'Kaucjusz',
         ),
         NavigationDestination(
@@ -33,6 +34,27 @@ class NavBar extends StatelessWidget {
           label: 'Skanuj',
         ),
       ],
+    );
+  }
+}
+
+class _KaucjuszIcon extends StatelessWidget {
+  const _KaucjuszIcon({required this.filled});
+
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconTheme = IconTheme.of(context);
+    final size = iconTheme.size ?? 24;
+    final color =
+        iconTheme.color ?? Theme.of(context).colorScheme.onSurfaceVariant;
+
+    return SvgPicture.asset(
+      filled ? 'assets/kaucjusz_nav_filled.svg' : 'assets/kaucjusz_nav.svg',
+      width: size,
+      height: size,
+      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
     );
   }
 }

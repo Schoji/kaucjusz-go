@@ -310,7 +310,33 @@ class _DraggableSheetState extends State<DraggableSheet> {
                                       return CircularProgressIndicator();
                                     }
 
-                                    final reviews = asyncSnapshot.data!.items;
+                                    final reviewsData = asyncSnapshot.data;
+                                    if (asyncSnapshot.hasError ||
+                                        reviewsData == null) {
+                                      return Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 20,
+                                        ),
+                                        child: Column(
+                                          spacing: 4,
+                                          children: [
+                                            Text(
+                                              "Nie udało się pobrać opinii",
+                                              style: t.textTheme.titleMedium,
+                                              textAlign: TextAlign.center,
+                                            ),
+                                            TextButton(
+                                              onPressed: widget.onReviewAdded,
+                                              child: const Text(
+                                                "Spróbuj ponownie",
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }
+
+                                    final reviews = reviewsData.items;
 
                                     if (reviews.isEmpty) {
                                       return Padding(
@@ -398,6 +424,21 @@ class _DraggableSheetState extends State<DraggableSheet> {
   }
 }
 
+String _formatReviewDate(DateTime createdAt) {
+  final diff = DateTime.now().difference(createdAt);
+
+  if (diff.inMinutes < 1) return "przed chwilą";
+  if (diff.inHours < 1) return "${diff.inMinutes} min temu";
+  if (diff.inDays < 1) return "${diff.inHours} godz. temu";
+  if (diff.inDays == 1) return "wczoraj";
+  if (diff.inDays < 7) return "${diff.inDays} dni temu";
+
+  final local = createdAt.toLocal();
+  final day = local.day.toString().padLeft(2, '0');
+  final month = local.month.toString().padLeft(2, '0');
+  return "$day.$month.${local.year}";
+}
+
 class UserReview extends StatelessWidget {
   const UserReview({super.key, required this.review});
 
@@ -431,7 +472,10 @@ class UserReview extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Text("2 godz. temu", style: t.textTheme.labelMedium),
+                  Text(
+                    _formatReviewDate(review.createdAt),
+                    style: t.textTheme.labelMedium,
+                  ),
                 ],
               ),
               RatingBuilder.small(rating: review.rating),

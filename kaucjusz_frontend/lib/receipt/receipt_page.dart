@@ -48,7 +48,9 @@ class _ReceiptPageState extends State<ReceiptPage> {
     controllerFuture = initCamera();
     _lifecycleListener = AppLifecycleListener(
       onHide: () => controllerFuture.then((c) => c.dispose()),
-      onShow: () => setState(() => controllerFuture = initCamera()),
+      onShow: () => setState(() {
+        controllerFuture = initCamera();
+      }),
     );
     super.initState();
   }

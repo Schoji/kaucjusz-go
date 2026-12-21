@@ -22,6 +22,8 @@ import 'dart:math';
 
 import 'package:shake/shake.dart';
 
+const _genericError = "Coś poszło nie tak";
+
 class PetPage extends StatefulWidget {
   const PetPage({super.key});
 
@@ -76,19 +78,25 @@ class _PetPageState extends State<PetPage> {
       final reason = await result;
       if (!mounted) return;
 
-      if (reason == RejectedOperationReason.petAlreadyFull) {
-        setState(() => _refuseCount++);
-      } else if (reason == RejectedOperationReason.insufficientPoints) {
-        setState(() => _noPointsCount++);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Za mało punktów. Zeskanuj paragon z kaucjomatu."),
-          ),
-        );
-      } else if (reason != null) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(reason.name)));
+      switch (reason) {
+        case null:
+          break;
+        case RejectedOperationReason.petAlreadyFull:
+          setState(() => _refuseCount++);
+        case RejectedOperationReason.insufficientPoints:
+          setState(() => _noPointsCount++);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Za mało punktów. Zeskanuj paragon z kaucjomatu."),
+            ),
+          );
+        case RejectedOperationReason.petAlreadyHappy ||
+            RejectedOperationReason.petTooHungry ||
+            RejectedOperationReason.sequenceMismatch ||
+            RejectedOperationReason.invalidTimestamp:
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text(_genericError)));
       }
     } catch (error) {
       if (!mounted) return;
@@ -109,17 +117,23 @@ class _PetPageState extends State<PetPage> {
     final reason = await result;
     if (!mounted) return;
 
-    if (reason == RejectedOperationReason.petAlreadyHappy) {
-      setState(() => _refuseCount++);
-    } else if (reason == RejectedOperationReason.petTooHungry) {
-      setState(() {
-        _refuseCount++;
-        _feedHintCount++;
-      });
-    } else if (reason != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(reason.name)));
+    switch (reason) {
+      case null:
+        break;
+      case RejectedOperationReason.petAlreadyHappy:
+        setState(() => _refuseCount++);
+      case RejectedOperationReason.petTooHungry:
+        setState(() {
+          _refuseCount++;
+          _feedHintCount++;
+        });
+      case RejectedOperationReason.petAlreadyFull ||
+          RejectedOperationReason.insufficientPoints ||
+          RejectedOperationReason.sequenceMismatch ||
+          RejectedOperationReason.invalidTimestamp:
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text(_genericError)));
     }
   }
 

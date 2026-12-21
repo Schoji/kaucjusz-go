@@ -286,7 +286,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                   print(asyncSnapshot.error);
                 }
 
-                if (asyncSnapshot.hasData) {
+                if (asyncSnapshot.connectionState == .done) {
                   return MarkerLayer(
                     markers: [
                       ..._vendingMachines.map(
@@ -329,6 +329,15 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
               ),
             RichAttributionWidget(
               popupInitialDisplayDuration: const Duration(seconds: 5),
+              openButton: (context, open) => IconButton(
+                onPressed: open,
+                tooltip: 'Attributions',
+                icon: Icon(
+                  Icons.info_outlined,
+                  color: Theme.of(context).colorScheme.onSurface,
+                  size: 24,
+                ),
+              ),
               attributions: [
                 TextSourceAttribution(
                   'OpenStreetMap contributors',

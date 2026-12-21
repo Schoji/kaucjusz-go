@@ -45,6 +45,13 @@ class _RankPageState extends State<RankPage> {
     }, onError: (Object error) => debugPrint(error.toString()));
   }
 
+  void _retryRankings() {
+    if (_isLoading) return;
+    setState(() {
+      rankingFuture = _loadRankings()..ignore();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -69,7 +76,26 @@ class _RankPageState extends State<RankPage> {
           return Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
-          return Center(child: Text("Błąd: ${snapshot.error.toString()}"));
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisAlignment: .center,
+                spacing: 12,
+                children: [
+                  Text(
+                    "Nie udało się pobrać rankingu",
+                    style: t.textTheme.titleMedium,
+                    textAlign: .center,
+                  ),
+                  FilledButton(
+                    onPressed: _retryRankings,
+                    child: const Text("Spróbuj ponownie"),
+                  ),
+                ],
+              ),
+            ),
+          );
         }
 
         final Ranking? rankingData = snapshot.data![selectedRank];
@@ -84,118 +110,109 @@ class _RankPageState extends State<RankPage> {
           (user) => user.userId == currentUser.userId,
         );
 
-        return Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 16, left: 20, right: 20),
-              child: Column(
-                spacing: 8,
-                children: [
-                  RankTypeSwitch(
-                    onChanged: (value) {
-                      setState(() {
-                        selectedRank = value;
-                      });
-                    },
-                    selected: selectedRank,
-                  ),
-
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Column(
-                        spacing: 4,
-                        mainAxisSize: .min,
-                        children: [
-                          Container(
-                            padding: .only(left: 8, right: 8, bottom: 16),
-                            clipBehavior: .antiAlias,
-                            decoration: BoxDecoration(
-                              color: t.colorScheme.surfaceContainer,
-                              borderRadius: BorderRadius.only(
-                                topLeft: .circular(20),
-                                topRight: .circular(20),
-                                bottomLeft: .circular(4),
-                                bottomRight: .circular(4),
-                              ),
-                            ),
-
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                if (rankingData.leaderboard.items case [
-                                  final first,
-                                  final second,
-                                  final third,
-                                  ...,
-                                ]) ...[
-                                  PodiumPlace(
-                                    username: second.nickname,
-                                    userLevel: second.level,
-                                    place: second.rank,
-                                    photoUrl: second.photoUrl,
-                                  ),
-                                  PodiumPlace(
-                                    username: first.nickname,
-                                    userLevel: first.level,
-                                    place: first.rank,
-                                    photoUrl: first.photoUrl,
-                                  ),
-                                  PodiumPlace(
-                                    username: third.nickname,
-                                    userLevel: third.level,
-                                    place: third.rank,
-                                    photoUrl: third.photoUrl,
-                                  ),
-                                ] else
-                                  ...top3.map(
-                                    (user) => PodiumPlace(
-                                      username: user.nickname,
-                                      userLevel: user.level,
-                                      place: user.rank,
-                                      photoUrl: user.photoUrl,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-
-                          ...rest.map(
-                            (user) => user.userId == currentUser.userId
-                                ? RankRow.user(
-                                    place: currentUser.rank,
-                                    username: currentUser.nickname,
-                                    level: currentUser.level,
-                                  )
-                                : RankRow(
-                                    place: user.rank,
-                                    username: user.nickname,
-                                    level: user.level,
-                                    photoUrl: user.photoUrl,
-                                  ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+        return Padding(
+          padding: const EdgeInsets.only(top: 16, left: 20, right: 20),
+          child: Column(
+            spacing: 8,
+            children: [
+              RankTypeSwitch(
+                onChanged: (value) {
+                  setState(() {
+                    selectedRank = value;
+                  });
+                },
+                selected: selectedRank,
               ),
-            ),
-            if (!isCurrentUserInTop)
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Align(
-                    alignment: .bottomCenter,
-                    child: RankRow.user(
-                      place: currentUser.rank,
-                      username: currentUser.nickname,
-                      level: currentUser.level,
-                    ),
+
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Column(
+                    spacing: 4,
+                    mainAxisSize: .min,
+                    children: [
+                      Container(
+                        padding: .only(left: 8, right: 8, bottom: 16),
+                        clipBehavior: .antiAlias,
+                        decoration: BoxDecoration(
+                          color: t.colorScheme.surfaceContainer,
+                          borderRadius: BorderRadius.only(
+                            topLeft: .circular(20),
+                            topRight: .circular(20),
+                            bottomLeft: .circular(4),
+                            bottomRight: .circular(4),
+                          ),
+                        ),
+
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            if (rankingData.leaderboard.items case [
+                              final first,
+                              final second,
+                              final third,
+                              ...,
+                            ]) ...[
+                              PodiumPlace(
+                                username: second.nickname,
+                                userLevel: second.level,
+                                place: second.rank,
+                                photoUrl: second.photoUrl,
+                              ),
+                              PodiumPlace(
+                                username: first.nickname,
+                                userLevel: first.level,
+                                place: first.rank,
+                                photoUrl: first.photoUrl,
+                              ),
+                              PodiumPlace(
+                                username: third.nickname,
+                                userLevel: third.level,
+                                place: third.rank,
+                                photoUrl: third.photoUrl,
+                              ),
+                            ] else
+                              ...top3.map(
+                                (user) => PodiumPlace(
+                                  username: user.nickname,
+                                  userLevel: user.level,
+                                  place: user.rank,
+                                  photoUrl: user.photoUrl,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+
+                      ...rest.map(
+                        (user) => user.userId == currentUser.userId
+                            ? RankRow.user(
+                                place: currentUser.rank,
+                                username: currentUser.nickname,
+                                level: currentUser.level,
+                              )
+                            : RankRow(
+                                place: user.rank,
+                                username: user.nickname,
+                                level: user.level,
+                                photoUrl: user.photoUrl,
+                              ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-          ],
+              if (!isCurrentUserInTop)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: RankRow.user(
+                    place: currentUser.rank,
+                    username: currentUser.nickname,
+                    level: currentUser.level,
+                  ),
+                ),
+            ],
+          ),
         );
       },
     );

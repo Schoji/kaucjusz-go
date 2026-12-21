@@ -78,7 +78,9 @@ class _HomeShellState extends State<HomeShell> {
         ),
         extendBody: _selectedIndex == 0,
         bottomNavigationBar: AnimatedSlide(
-          offset: navbarVisible ? Offset.zero : const Offset(0, 1),
+          offset: navbarVisible || _selectedIndex != 0
+              ? Offset.zero
+              : const Offset(0, 1),
           duration: Duration(milliseconds: 100),
           child: NavBar(
             selectedIndex: _selectedIndex,
