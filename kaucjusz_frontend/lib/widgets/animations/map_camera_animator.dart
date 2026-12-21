@@ -2,11 +2,6 @@ import 'package:flutter/animation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-/// Moves a [MapController]'s camera smoothly instead of jumping.
-///
-/// Create it once in a State that mixes in a TickerProvider, call
-/// [animateTo] instead of `mapController.move`, call [stop] when the user
-/// grabs the map, and [dispose] it together with the State.
 class MapCameraAnimator {
   MapCameraAnimator({required this.mapController, required TickerProvider vsync})
     : _controller = AnimationController(vsync: vsync) {
@@ -39,7 +34,6 @@ class MapCameraAnimator {
     _controller.forward(from: 0);
   }
 
-  /// Stops a flight in progress, e.g. when the user starts dragging the map.
   void stop() {
     if (_controller.isAnimating) _controller.stop();
   }

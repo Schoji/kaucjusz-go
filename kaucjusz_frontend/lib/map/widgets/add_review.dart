@@ -68,9 +68,13 @@ class _AddReviewState extends State<AddReview> {
                   radius: 18,
                   photoUrl: UserService().profile?.photoUrl,
                 ),
-                Text(
-                  user.profile?.nickname ?? "Kaucjusz",
-                  style: t.textTheme.titleMedium,
+                Expanded(
+                  child: Text(
+                    user.profile?.nickname ?? "Kaucjusz",
+                    style: t.textTheme.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),

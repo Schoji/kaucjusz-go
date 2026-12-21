@@ -100,10 +100,12 @@ class _RegisterPageState extends State<RegisterPage> {
                       Text(
                         "Jeszcze dwie rzeczy",
                         style: t.textTheme.headlineMediumEmphasized,
+                        textAlign: .center,
                       ),
                       Text(
                         "Nick i województwo pokażemy w rankingu.",
                         style: t.textTheme.titleMedium,
+                        textAlign: .center,
                       ),
                     ],
                   ),

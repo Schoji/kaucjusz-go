@@ -216,8 +216,9 @@ class _DraggableSheetState extends State<DraggableSheet> {
                                         },
                                       ),
 
-                                      Row(
+                                      Wrap(
                                         spacing: 10,
+                                        runSpacing: 4,
                                         children: [
                                           FilledButton.icon(
                                             onPressed: () async {
@@ -420,9 +421,16 @@ class UserReview extends StatelessWidget {
             spacing: 8,
             children: [
               Row(
+                spacing: 8,
                 children: [
-                  Text(review.user, style: t.textTheme.labelLarge),
-                  Spacer(),
+                  Expanded(
+                    child: Text(
+                      review.user,
+                      style: t.textTheme.labelLarge,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   Text("2 godz. temu", style: t.textTheme.labelMedium),
                 ],
               ),

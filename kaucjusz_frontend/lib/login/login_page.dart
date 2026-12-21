@@ -44,10 +44,12 @@ class _LoginPageState extends State<LoginPage> {
                       Text(
                         "Witaj w Kaucjusz Go!",
                         style: t.textTheme.headlineMediumEmphasized,
+                        textAlign: TextAlign.center,
                       ),
                       Text(
                         "Zaloguj się, żeby zapisywać swoje postępy.",
                         style: t.textTheme.titleMedium,
+                        textAlign: TextAlign.center,
                       ),
                     ],
                   ),

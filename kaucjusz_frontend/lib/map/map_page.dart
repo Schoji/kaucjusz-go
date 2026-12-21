@@ -45,13 +45,23 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       DraggableScrollableController();
   ScrollController scrollController = ScrollController();
 
-  Future<List<VendingMachine>> _fetchMachines(LatLng center) {
-    return db.getVendingMachines(
+  double get _radius => _nearby ? 1000 : 10000;
+
+  Future<List<VendingMachine>> _fetchMachines(LatLng center) async {
+    final machines = await db.getVendingMachines(
       center,
-      _nearby ? 1000 : 10000,
+      _radius,
       _onlyOpen ? true : null,
       _onlyTopRated ? true : null,
     );
+    _lastFetchCenter = center;
+    return machines;
+  }
+
+  bool _movedFarEnough(LatLng center) {
+    final last = _lastFetchCenter;
+    if (last == null) return true;
+    return const Distance()(last, center) >= _radius / 4;
   }
 
   VendingMachine? selectedMachine;
@@ -77,6 +87,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   bool _nearby = false;
 
   Timer? moveDebounce;
+  LatLng? _lastFetchCenter;
 
   void onSheetChanged() {
     if (!sheetController.isAttached) {
@@ -156,6 +167,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       if (!mounted) return;
       setState(() => _vendingMachines = machines);
       if (machines.isEmpty && (_onlyOpen || _onlyTopRated || _nearby)) {
+        ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text("Brak kaucjomatów dla wybranych filtrów"),
@@ -236,6 +248,9 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         FlutterMap(
           mapController: mapController,
           options: MapOptions(
+            interactionOptions: const InteractionOptions(
+              flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+            ),
             onMapReady: () {
               mapReady = true;
               _centerOnUserOnce();
@@ -245,14 +260,15 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
               _cameraAnimator.stop();
 
               moveDebounce?.cancel();
-              moveDebounce = Timer(
-                const Duration(milliseconds: 500),
-                () => loadAround(camera.center),
-              );
+              moveDebounce = Timer(const Duration(milliseconds: 500), () {
+                if (!_movedFarEnough(camera.center)) return;
+                loadAround(camera.center);
+              });
             },
             initialCenter: defaultCenter,
             initialZoom: initialZoom,
             minZoom: 5.8,
+            maxZoom: 18,
             // TODO: cameraConstraint
           ),
           children: [
@@ -337,21 +353,31 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
               children: [
                 SearchAnchor.bar(
                   barElevation: WidgetStatePropertyAll(1),
+                  barPadding: WidgetStatePropertyAll(EdgeInsets.only(left: 16)),
                   barHintText: "Szukaj kaucjomatu",
                   barTrailing: [
                     Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      padding: EdgeInsets.only(left: 16, right: 8),
                       child: Icon(Icons.search),
                     ),
                     GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute<void>(
                           builder: (context) => const SettingsPage(),
                         ),
                       ),
-                      child: UserAvatar(
-                        photoUrl: UserService().profile?.photoUrl,
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: 8,
+                          right: 16,
+                          top: 12,
+                          bottom: 12,
+                        ),
+                        child: UserAvatar(
+                          photoUrl: UserService().profile?.photoUrl,
+                        ),
                       ),
                     ),
                   ],
@@ -422,9 +448,13 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(Icons.location_on_outlined),
-                                      Text(
-                                        formatDistance(machine.distance),
-                                        style: t.textTheme.labelSmall,
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          formatDistance(machine.distance),
+                                          style: t.textTheme.labelSmall,
+                                          maxLines: 1,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -492,6 +522,25 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
             ),
           ),
         ),
+        SafeArea(
+          child: Align(
+            alignment: .bottomRight,
+            child: Padding(
+              padding: const .only(right: 8, bottom: 120),
+              child: PressBounce(
+                child: IconButton.filledTonal(
+                  onPressed: () {
+                    final position = userPosition;
+                    if (position != null) {
+                      _cameraAnimator.animateTo(position, initialZoom);
+                    }
+                  },
+                  icon: Icon(Icons.my_location_rounded),
+                ),
+              ),
+            ),
+          ),
+        ),
         DraggableSheet(
           vendingMachine: selectedMachine,
           detailsFuture: _detailsFuture,
@@ -517,25 +566,6 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
               );
             }
           },
-        ),
-        SafeArea(
-          child: Align(
-            alignment: .bottomRight,
-            child: Padding(
-              padding: const .only(right: 8, bottom: 120),
-              child: PressBounce(
-                child: IconButton.filled(
-                  onPressed: () {
-                    final position = userPosition;
-                    if (position != null) {
-                      _cameraAnimator.animateTo(position, initialZoom);
-                    }
-                  },
-                  icon: Icon(Icons.my_location_rounded),
-                ),
-              ),
-            ),
-          ),
         ),
       ],
     );

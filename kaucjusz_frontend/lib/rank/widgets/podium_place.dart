@@ -71,7 +71,13 @@ class PodiumPlace extends StatelessWidget {
             ),
             Column(
               children: [
-                Text(username, style: t.textTheme.bodyMediumEmphasized),
+                Text(
+                  username,
+                  style: t.textTheme.bodyMediumEmphasized,
+                  maxLines: 1,
+                  overflow: .ellipsis,
+                  textAlign: .center,
+                ),
                 Text(
                   "$userLevel LVL",
                   style: t.textTheme.bodyMedium?.copyWith(

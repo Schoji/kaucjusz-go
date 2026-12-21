@@ -21,20 +21,6 @@ class _HomeShellState extends State<HomeShell> {
 
   late AppLifecycleListener _lifecycleListener;
 
-  // tabiki uwu
-  late final List<Widget> _screens = [
-    MapPage(
-      onSheetVisibilityChanged: (value) => {
-        setState(() {
-          navbarVisible = !value;
-        }),
-      },
-    ),
-    PetPage(),
-    RankPage(),
-    ReceiptPage(),
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -74,7 +60,22 @@ class _HomeShellState extends State<HomeShell> {
               )
             : null,
         extendBodyBehindAppBar: _selectedIndex == 3 ? true : false,
-        body: _screens[_selectedIndex],
+        resizeToAvoidBottomInset: _selectedIndex == 1 ? false : true,
+        body: IndexedStack(
+          index: _selectedIndex,
+          children: [
+            MapPage(
+              onSheetVisibilityChanged: (value) => {
+                setState(() {
+                  navbarVisible = !value;
+                }),
+              },
+            ),
+            _selectedIndex == 1 ? PetPage() : const SizedBox.shrink(),
+            RankPage(isActive: _selectedIndex == 2),
+            _selectedIndex == 3 ? ReceiptPage() : const SizedBox.shrink(),
+          ],
+        ),
         extendBody: _selectedIndex == 0,
         bottomNavigationBar: AnimatedSlide(
           offset: navbarVisible ? Offset.zero : const Offset(0, 1),

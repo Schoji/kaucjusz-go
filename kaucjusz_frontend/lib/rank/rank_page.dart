@@ -6,34 +6,57 @@ import 'package:kaucjusz_go/rank/widgets/rank_type_switch.dart';
 import 'package:kaucjusz_go/service/database_service.dart';
 
 class RankPage extends StatefulWidget {
-  const RankPage({super.key});
+  const RankPage({super.key, required this.isActive});
+
+  final bool isActive;
 
   @override
   State<RankPage> createState() => _RankPageState();
 }
 
-class _RankPageState extends State<RankPage>
-    with SingleTickerProviderStateMixin {
+class _RankPageState extends State<RankPage> {
   RankType selectedRank = .local;
 
-  late final _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 50),
-  )..repeat();
-
-  late Future<Ranking> rankingFuture;
+  late Future<Map<RankType, Ranking>> rankingFuture;
+  bool _isLoading = false;
   final db = DatabaseService();
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  Future<Map<RankType, Ranking>> _loadRankings() async {
+    _isLoading = true;
+    try {
+      final (local, global) = await (
+        db.getRanking(.local),
+        db.getRanking(.global),
+      ).wait;
+      return {.local: local, .global: global};
+    } finally {
+      _isLoading = false;
+    }
+  }
+
+  void _refreshRankings() {
+    if (_isLoading) return;
+    final future = _loadRankings();
+    future.then((_) {
+      if (!mounted) return;
+      setState(() {
+        rankingFuture = future;
+      });
+    }, onError: (Object error) => debugPrint(error.toString()));
   }
 
   @override
   void initState() {
     super.initState();
-    rankingFuture = db.getRanking(selectedRank);
+    rankingFuture = _loadRankings();
+  }
+
+  @override
+  void didUpdateWidget(RankPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _refreshRankings();
+    }
   }
 
   @override
@@ -42,14 +65,14 @@ class _RankPageState extends State<RankPage>
     return FutureBuilder(
       future: rankingFuture,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == .waiting) {
+        if (snapshot.connectionState == .waiting && !snapshot.hasData) {
           return Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
-          return Center(child: Text("Bład: ${snapshot.error.toString()}"));
+          return Center(child: Text("Błąd: ${snapshot.error.toString()}"));
         }
 
-        final Ranking? rankingData = snapshot.data;
+        final Ranking? rankingData = snapshot.data![selectedRank];
         if (rankingData == null) {
           return Container();
         }
@@ -64,7 +87,7 @@ class _RankPageState extends State<RankPage>
         return Stack(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+              padding: const EdgeInsets.only(top: 16, left: 20, right: 20),
               child: Column(
                 spacing: 8,
                 children: [
@@ -72,7 +95,6 @@ class _RankPageState extends State<RankPage>
                     onChanged: (value) {
                       setState(() {
                         selectedRank = value;
-                        rankingFuture = db.getRanking(selectedRank);
                       });
                     },
                     selected: selectedRank,
@@ -80,6 +102,7 @@ class _RankPageState extends State<RankPage>
 
                   Expanded(
                     child: SingleChildScrollView(
+                      padding: const EdgeInsets.only(bottom: 16),
                       child: Column(
                         spacing: 4,
                         mainAxisSize: .min,

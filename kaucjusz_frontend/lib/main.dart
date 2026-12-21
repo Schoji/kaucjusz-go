@@ -31,6 +31,19 @@ ThemeData buildTheme(Brightness brightness) {
 
   return ThemeData(
     colorScheme: scheme,
+    appBarTheme: AppBarThemeData(
+      backgroundColor: scheme.surface,
+      scrolledUnderElevation: 0,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: .floating,
+      backgroundColor: scheme.surfaceContainerHighest,
+      contentTextStyle: base.textTheme.bodyMedium?.copyWith(
+        color: scheme.onSurface,
+      ),
+      actionTextColor: scheme.primary,
+      shape: RoundedRectangleBorder(borderRadius: .circular(16)),
+    ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         side: BorderSide(color: scheme.outlineVariant),

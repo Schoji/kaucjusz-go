@@ -42,20 +42,10 @@ class _PetPageState extends State<PetPage> {
 
   late final ShakeDetector shake;
 
-  /// Bumped after every successful play, which starts the Wiggle animation.
   int _playCount = 0;
-
-  /// Bumped after every successful feed, which starts the Gulp animation.
   int _feedCount = 0;
-
-  /// Bumped when an action is refused because the pet does not want it
-  /// (full, already happy, too hungry), which starts the HeadShake gesture.
   int _refuseCount = 0;
-
-  /// Bumped when there are not enough points to feed; flashes the wallet.
   int _noPointsCount = 0;
-
-  /// Bumped when the pet is too hungry to play; pulses the feeding bottle.
   int _feedHintCount = 0;
 
   @override
@@ -75,8 +65,6 @@ class _PetPageState extends State<PetPage> {
   }
 
   Future<void> onFeed() async {
-    // Same trick as in onPlay: a changed state right after the call means
-    // the local simulation accepted the feed, so react without waiting.
     final stateBefore = KaucjuszService().state;
     final result = KaucjuszService().feed();
     if (!identical(KaucjuszService().state, stateBefore)) {
@@ -89,7 +77,6 @@ class _PetPageState extends State<PetPage> {
       if (!mounted) return;
 
       if (reason == RejectedOperationReason.petAlreadyFull) {
-        // He shakes his head instead of showing a text.
         setState(() => _refuseCount++);
       } else if (reason == RejectedOperationReason.insufficientPoints) {
         setState(() => _noPointsCount++);
@@ -112,10 +99,6 @@ class _PetPageState extends State<PetPage> {
   }
 
   Future<void> onPlay() async {
-    // play() swaps the pet state synchronously when the local simulation
-    // accepts the action, before it waits for the server. Comparing the
-    // state right after the call tells us at once whether the play happened,
-    // so the feedback is not delayed by the network.
     final stateBefore = KaucjuszService().state;
     final result = KaucjuszService().play();
     if (!identical(KaucjuszService().state, stateBefore)) {
@@ -129,7 +112,6 @@ class _PetPageState extends State<PetPage> {
     if (reason == RejectedOperationReason.petAlreadyHappy) {
       setState(() => _refuseCount++);
     } else if (reason == RejectedOperationReason.petTooHungry) {
-      // "Feed me first": he says no and the bottle asks to be used.
       setState(() {
         _refuseCount++;
         _feedHintCount++;
@@ -203,6 +185,7 @@ class _PetPageState extends State<PetPage> {
           children: [
             Positioned.fill(
               child: SvgPicture.asset(
+                fit: BoxFit.cover,
                 "assets/${brightness == .light ? "kaucjusz_tlo_light.svg" : "kaucjusz_tlo_dark.svg"}",
               ),
             ),
@@ -219,7 +202,6 @@ class _PetPageState extends State<PetPage> {
                         child: Gulp(
                           trigger: _feedCount,
                           child: AnimatedScale(
-                            // Leans in while a bottle is held over him.
                             scale: candidateData.isNotEmpty ? 1.06 : 1.0,
                             alignment: Alignment.bottomCenter,
                             duration: const Duration(milliseconds: 200),
@@ -254,43 +236,53 @@ class _PetPageState extends State<PetPage> {
                 padding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
                 child: Column(
                   mainAxisAlignment: .spaceBetween,
+                  spacing: 8,
                   children: [
                     FloatingContainer(
                       children: [
                         Row(
                           mainAxisAlignment: .spaceBetween,
                           children: [
-                            Row(
-                              spacing: 4,
-                              crossAxisAlignment: .center,
-                              children: [
-                                Text(pet.name, style: t.textTheme.titleLarge),
-                                IconButton(
-                                  padding: .zero,
-                                  iconSize: 20,
-                                  constraints: BoxConstraints.tightFor(
-                                    height: 32,
-                                    width: 32,
+                            Expanded(
+                              child: Row(
+                                spacing: 4,
+                                crossAxisAlignment: .center,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      pet.name,
+                                      style: t.textTheme.titleLarge,
+                                      maxLines: 1,
+                                      overflow: .ellipsis,
+                                    ),
                                   ),
-                                  icon: Icon(Icons.edit_outlined),
-                                  onPressed: onRename,
-                                  style: IconButton.styleFrom(
-                                    tapTargetSize: .shrinkWrap,
+                                  IconButton(
+                                    padding: .zero,
+                                    iconSize: 20,
+                                    constraints: BoxConstraints.tightFor(
+                                      height: 32,
+                                      width: 32,
+                                    ),
+                                    icon: Icon(Icons.edit_outlined),
+                                    onPressed: onRename,
+                                    style: IconButton.styleFrom(
+                                      tapTargetSize: .shrinkWrap,
+                                    ),
                                   ),
-                                ),
-                                LevelUpPop(
-                                  level: pet.state?.level,
-                                  onLevelUp: HapticFeedback.heavyImpact,
-                                  child: GreenBadge(
-                                    children: [
-                                      Text(
-                                        "${pet.level} LVL",
-                                        style: t.textTheme.bodyLarge,
-                                      ),
-                                    ],
+                                  LevelUpPop(
+                                    level: pet.state?.level,
+                                    onLevelUp: HapticFeedback.heavyImpact,
+                                    child: GreenBadge(
+                                      children: [
+                                        Text(
+                                          "${pet.level} LVL",
+                                          style: t.textTheme.bodyLarge,
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                             ErrorFlash(
                               trigger: _noPointsCount,

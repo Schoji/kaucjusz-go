@@ -62,6 +62,8 @@ class RankRow extends StatelessWidget {
             Expanded(
               child: Text(
                 username,
+                maxLines: 1,
+                overflow: .ellipsis,
                 style: !isUser
                     ? t.textTheme.bodyMedium
                     : t.textTheme.bodyLargeEmphasized?.copyWith(
