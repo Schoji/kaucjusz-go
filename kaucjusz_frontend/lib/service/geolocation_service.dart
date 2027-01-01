@@ -1,6 +1,8 @@
+import 'dart:async';
+
 import 'package:geolocator/geolocator.dart';
 
-enum LocationFailure { serviceDisabled, denied, deniedForever }
+enum LocationFailure { serviceDisabled, denied, deniedForever, timeout }
 
 class GeolocationService {
   /// Determine the current position of the device.
@@ -49,6 +51,16 @@ class GeolocationService {
       return location;
     }
 
-    return await Geolocator.getCurrentPosition();
+    // Without a limit this waits forever when there is no signal, for example
+    // inside a building, and the map never loads the machines.
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          timeLimit: Duration(seconds: 8),
+        ),
+      );
+    } on TimeoutException {
+      return Future.error(LocationFailure.timeout);
+    }
   }
 }

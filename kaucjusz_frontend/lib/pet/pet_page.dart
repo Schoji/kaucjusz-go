@@ -35,7 +35,7 @@ class _PetPageState extends State<PetPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final paths = KaucjuszSprites.allPaths(Age.adult);
+    final paths = KaucjuszSprites.allPaths(KaucjuszService().age);
 
     for (var path in paths) {
       precacheImage(AssetImage(path), context);

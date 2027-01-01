@@ -46,7 +46,11 @@ class KaucjuszService extends ChangeNotifier {
   // bool _busy =
   //     false; // określa czy mozna wykonac jakąś animacje czy jest coś co ją blokuje
 
-  Age age = .adult;
+  Age get age => switch (level) {
+    < 5 => .baby,
+    < 10 => .junior,
+    _ => .adult,
+  };
   Reaction? reaction;
   Mood get mood => _decayed?.moodState ?? .neutral;
 

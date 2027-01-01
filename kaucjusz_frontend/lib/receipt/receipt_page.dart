@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:kaucjusz_go/models/receipt_scan.dart';
+import 'package:kaucjusz_go/receipt/widgets/camera_error_view.dart';
 import 'package:kaucjusz_go/receipt/widgets/receipt_bottom_sheet.dart';
 import 'package:kaucjusz_go/service/database_service.dart';
 import 'package:kaucjusz_go/service/user_service.dart';
@@ -47,22 +49,29 @@ class _ReceiptPageState extends State<ReceiptPage> {
   void initState() {
     controllerFuture = initCamera();
     _lifecycleListener = AppLifecycleListener(
-      onHide: () => controllerFuture.then((c) => c.dispose()),
-      onShow: () => setState(() {
-        controllerFuture = initCamera();
-      }),
+      onHide: _disposeCamera,
+      onShow: _restartCamera,
     );
     super.initState();
   }
 
   @override
   void dispose() {
-    controllerFuture
-        .then((c) => c.dispose())
-        .catchError((error) => print(error));
-
+    _disposeCamera();
     _lifecycleListener.dispose();
     super.dispose();
+  }
+
+  void _disposeCamera() {
+    controllerFuture
+        .then((c) => c.dispose())
+        .catchError((error) => debugPrint(error.toString()));
+  }
+
+  void _restartCamera() {
+    setState(() {
+      controllerFuture = initCamera();
+    });
   }
 
   Future<ReceiptScan> _scanReceipt() async {
@@ -130,7 +139,11 @@ class _ReceiptPageState extends State<ReceiptPage> {
           ); // jeszcze czekamy
         }
         if (snapshot.hasError) {
-          return Center(child: Text('Błąd: ${snapshot.error}'));
+          return CameraErrorView(
+            error: snapshot.error,
+            onOpenSettings: Geolocator.openAppSettings,
+            onRetry: _restartCamera,
+          );
         }
         final controller = snapshot.data!;
         final size = controller.value.previewSize!;

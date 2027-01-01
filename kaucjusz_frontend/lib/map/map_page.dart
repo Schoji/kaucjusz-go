@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:kaucjusz_go/map/machine_info.dart';
 import 'package:kaucjusz_go/map/widgets/draggable_sheet.dart';
 import 'package:kaucjusz_go/map/widgets/user_location_dot.dart';
 import 'package:kaucjusz_go/models/reviews.dart';
@@ -77,6 +78,8 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     vsync: this,
   );
   final NetworkTileProvider _tileProvider = NetworkTileProvider();
+  final _tileReset = StreamController<void>.broadcast();
+  Timer? _tileRetry;
 
   LatLng? userPosition;
   StreamSubscription<Position>? _positionSub;
@@ -138,6 +141,8 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
           "Bez zgody na lokalizację pokazujemy Szczecin",
         LocationFailure.deniedForever =>
           "Zgoda na lokalizację jest zablokowana",
+        LocationFailure.timeout =>
+          "Nie udało się ustalić lokalizacji, pokazujemy Szczecin",
       };
 
       final SnackBarAction? action = switch (failure) {
@@ -149,7 +154,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
           label: "Ustawienia",
           onPressed: () => Geolocator.openAppSettings(),
         ),
-        LocationFailure.denied => null,
+        LocationFailure.denied || LocationFailure.timeout => null,
       };
 
       ScaffoldMessenger.of(
@@ -158,7 +163,33 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     } catch (error) {
       debugPrint(error.toString());
     }
-    return await _fetchMachines(center);
+    try {
+      return await _fetchMachines(center);
+    } catch (error) {
+      debugPrint(error.toString());
+      _showLoadError();
+      return [];
+    }
+  }
+
+  // flutter_map never asks again for a tile that failed, so after a break in
+  // the connection the map would stay empty.
+  void _retryTiles() {
+    if (_tileRetry?.isActive ?? false) return;
+    _tileRetry = Timer(const Duration(seconds: 5), () => _tileReset.add(null));
+  }
+
+  void _showLoadError() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text("Nie udało się pobrać kaucjomatów"),
+        action: SnackBarAction(
+          label: "Ponów",
+          onPressed: () => loadAround(mapController.camera.center),
+        ),
+      ),
+    );
   }
 
   Future<void> loadAround(LatLng center) async {
@@ -176,6 +207,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       }
     } catch (error) {
       debugPrint(error.toString());
+      _showLoadError();
     }
   }
 
@@ -205,11 +237,6 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     );
   }
 
-  String formatDistance(double distance) {
-    if (distance < 1000) return "${distance.toStringAsFixed(0)} m";
-    return "${(distance / 1000).toStringAsFixed(1)} km";
-  }
-
   Future<void> onSearchResultTap(
     SearchController controller,
     VendingMachine machine,
@@ -234,6 +261,8 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     sheetController.dispose();
     scrollController.dispose();
     moveDebounce?.cancel();
+    _tileRetry?.cancel();
+    _tileReset.close();
     _positionSub?.cancel();
     _cameraAnimator.dispose();
     super.dispose();
@@ -278,6 +307,9 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
               retinaMode: RetinaMode.isHighDensity(context),
               userAgentPackageName: "kaucjuszteam.kaucjuszgo",
               tileProvider: _tileProvider,
+              reset: _tileReset.stream,
+              evictErrorTileStrategy: .dispose,
+              errorTileCallback: (_, _, _) => _retryTiles(),
             ),
             FutureBuilder(
               future: _vendingMachineFuture,
@@ -460,7 +492,12 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                                       FittedBox(
                                         fit: BoxFit.scaleDown,
                                         child: Text(
-                                          formatDistance(machine.distance),
+                                          formatDistance(
+                                            distanceToMachine(
+                                              machine,
+                                              userPosition,
+                                            ),
+                                          ),
                                           style: t.textTheme.labelSmall,
                                           maxLines: 1,
                                         ),
@@ -517,7 +554,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                       FilterChip.elevated(
                         shape: const StadiumBorder(),
                         selected: _onlyTopRated,
-                        label: Text("Ocena 4+"),
+                        label: Text("Ocena 4,5+"),
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         onSelected: (value) {
                           setState(() => _onlyTopRated = value);
@@ -552,6 +589,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         ),
         DraggableSheet(
           vendingMachine: selectedMachine,
+          userPosition: userPosition,
           detailsFuture: _detailsFuture,
           sheetController: sheetController,
           reviewsFuture: _reviewsFuture,

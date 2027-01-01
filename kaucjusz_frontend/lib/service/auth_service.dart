@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -38,29 +42,45 @@ class AuthService {
 
   Future<UserCredential?> signInWithFacebook() async {
     try {
-      // Trigger the Google authentication flow
-      final LoginResult loginResult = await FacebookAuth.instance.login();
+      // Facebook puts the hash into its token and Firebase compares it with the
+      // raw value, so a stolen token cannot be used again.
+      final rawNonce = _randomNonce();
+      final LoginResult loginResult = await FacebookAuth.instance.login(
+        nonce: sha256.convert(utf8.encode(rawNonce)).toString(),
+      );
 
       if (loginResult.status != LoginStatus.success) {
         print("Facebook login failed ${loginResult.message}");
         return null;
       }
-      // Create a credential from the access token
-      if (loginResult.accessToken!.type == AccessTokenType.classic) {
-        final OAuthCredential facebookAuthCredential =
-            FacebookAuthProvider.credential(
-              loginResult.accessToken!.tokenString,
-            );
+      final accessToken = loginResult.accessToken!;
+      // Without the tracking permission iOS returns a limited token, which
+      // Firebase accepts only as an ID token with a nonce.
+      final OAuthCredential credential = switch (accessToken.type) {
+        AccessTokenType.classic => FacebookAuthProvider.credential(
+          accessToken.tokenString,
+        ),
+        AccessTokenType.limited => OAuthProvider(
+          "facebook.com",
+        ).credential(idToken: accessToken.tokenString, rawNonce: rawNonce),
+      };
 
-        return await FirebaseAuth.instance.signInWithCredential(
-          facebookAuthCredential,
-        );
-      }
+      return await _auth.signInWithCredential(credential);
+    } on FirebaseAuthException catch (e) {
+      // The same email already has an account from Google; the login page
+      // tells the user which button to use.
+      if (e.code == "account-exists-with-different-credential") rethrow;
+      print('Error signing in with Facebook: $e');
+      return null;
     } catch (e) {
       print('Error signing in with Facebook: $e');
       return null;
     }
-    return null;
+  }
+
+  String _randomNonce() {
+    final random = Random.secure();
+    return base64Url.encode(List.generate(32, (_) => random.nextInt(256)));
   }
 
   // Sign out

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:kaucjusz_go/map/machine_info.dart';
 import 'package:kaucjusz_go/map/map_page.dart';
 import 'package:kaucjusz_go/map/widgets/add_review.dart';
 import 'package:kaucjusz_go/map/widgets/rating_builder.dart';
@@ -10,6 +11,7 @@ import 'package:kaucjusz_go/widgets/theme_extensions.dart';
 import 'package:kaucjusz_go/map/widgets/drag_handle.dart';
 import 'dart:io';
 
+import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const double handleHeight = 48;
@@ -23,6 +25,7 @@ class DraggableSheet extends StatefulWidget {
     this.reviewsFuture,
     this.onPeekSizeChanged,
     this.onReviewAdded,
+    this.userPosition,
   });
 
   final DraggableScrollableController sheetController;
@@ -31,6 +34,7 @@ class DraggableSheet extends StatefulWidget {
   final Future<Reviews>? reviewsFuture;
   final ValueChanged<double>? onPeekSizeChanged;
   final VoidCallback? onReviewAdded;
+  final LatLng? userPosition;
 
   @override
   State<DraggableSheet> createState() => _DraggableSheetState();
@@ -162,9 +166,28 @@ class _DraggableSheetState extends State<DraggableSheet> {
                                                 .textTheme
                                                 .headlineMediumEmphasized,
                                           ),
-                                          Text(
-                                            "${machine.address} • ${machine.distance.round()}m • Otwarte całą dobę",
-                                            style: t.textTheme.labelLarge,
+                                          FutureBuilder(
+                                            future: widget.detailsFuture,
+                                            builder: (context, snapshot) {
+                                              final details = snapshot.data;
+                                              return Text(
+                                                [
+                                                  machine.address,
+                                                  formatDistance(
+                                                    distanceToMachine(
+                                                      machine,
+                                                      widget.userPosition,
+                                                    ),
+                                                  ),
+                                                  if (details != null)
+                                                    openingHoursLabel(
+                                                      details.openingHours,
+                                                      DateTime.now(),
+                                                    ),
+                                                ].join(" • "),
+                                                style: t.textTheme.labelLarge,
+                                              );
+                                            },
                                           ),
                                         ],
                                       ),

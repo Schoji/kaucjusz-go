@@ -19,9 +19,18 @@ class _LoginPageState extends State<LoginPage> {
   // replaces this page, so the flag is only reset when sign-in fails.
   Future<void> _signIn(Future<UserCredential?> Function() method) async {
     setState(() => _signingIn = true);
-    final result = await method();
+    UserCredential? result;
+    var message = "Nie udało się zalogować";
+    try {
+      result = await method();
+    } on FirebaseAuthException {
+      message = "Masz już konto z tym adresem. Zaloguj się przez Google.";
+    }
     if (result == null && mounted) {
       setState(() => _signingIn = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
