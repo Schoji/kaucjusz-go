@@ -12,6 +12,8 @@ import com.kaucjuszGo.domain.pet.PetEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -47,6 +49,10 @@ public class UserEntity {
 
     @Column(name = "region", length = 100)
     private String region;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false, length = 20)
+    private UserRole role = UserRole.USER;
 
     @Column(name = "current_points", nullable = false)
     private Integer currentPoints = 0;

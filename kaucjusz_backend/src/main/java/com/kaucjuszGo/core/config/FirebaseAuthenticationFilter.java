@@ -1,7 +1,6 @@
 package com.kaucjuszGo.core.config;
 
 import java.io.IOException;
-import java.util.Collections;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +13,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseToken;
+import com.kaucjuszGo.domain.user.UserRepository;
+import com.kaucjuszGo.domain.user.UserRole;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -23,11 +24,22 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
     private final FirebaseAuth firebaseAuth;
+    private final UserRepository userRepository;
     @Value("${firebase.dev-mode:false}")
     private boolean devMode;
 
-    public FirebaseAuthenticationFilter(FirebaseAuth firebaseAuth) {
+    public FirebaseAuthenticationFilter(FirebaseAuth firebaseAuth, UserRepository userRepository) {
         this.firebaseAuth = firebaseAuth;
+        this.userRepository = userRepository;
+    }
+
+    private List<GrantedAuthority> authoritiesFor(String uid) {
+        UserRole role = userRepository.findActiveRoleByFirebaseUid(uid).orElse(UserRole.USER);
+
+        if (role == UserRole.ADMIN) {
+            return List.of(new SimpleGrantedAuthority("ROLE_USER"), new SimpleGrantedAuthority("ROLE_ADMIN"));
+        }
+        return List.of(new SimpleGrantedAuthority("ROLE_USER"));
     }
 
     @Override
@@ -47,7 +59,7 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
             String mockUid = token; // Np. "dev-user-1"
             String mockEmail = token + "@kaucjusz.pl";
             String mockPhotoUrl = null;
-            List<GrantedAuthority> authorities = Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"));
+            List<GrantedAuthority> authorities = authoritiesFor(mockUid);
             FirebaseAuthenticationToken devAuth = new FirebaseAuthenticationToken(mockUid, mockEmail, token,
                     mockPhotoUrl, authorities);
             SecurityContextHolder.getContext().setAuthentication(devAuth);
@@ -61,7 +73,7 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
             String email = decodedToken.getEmail();
             String photoUrl = decodedToken.getPicture();
 
-            List<GrantedAuthority> authorities = Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"));
+            List<GrantedAuthority> authorities = authoritiesFor(uid);
             FirebaseAuthenticationToken authentication = new FirebaseAuthenticationToken(uid, email, token, photoUrl,
                     authorities);
             SecurityContextHolder.getContext().setAuthentication(authentication);

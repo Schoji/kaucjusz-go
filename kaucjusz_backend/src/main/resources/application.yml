@@ -2,10 +2,13 @@ spring:
   application:
     name: kaucjuszGo
 
+  config:
+    import: "optional:file:.env[.properties]"
+
   datasource:
     url: jdbc:postgresql://localhost:5433/kaucjusz_db
     username: admin
-    password: admin
+    password: ${POSTGRES_PASSWORD:}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -29,7 +32,7 @@ spring:
 firebase:
   config-path: classpath:firebase-service-account.json
 
-  dev-mode: true
+  dev-mode: false
 
 springdoc:
   api-docs:

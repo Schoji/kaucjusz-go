@@ -84,7 +84,7 @@ public class UserService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is required");
         }
 
-        String nickname = normalizeAndValidate(requestDto.getNickname(), 1, 50, "Nickname");
+        String nickname = normalizeAndValidate(requestDto.getNickname(), 2, 50, "Nickname");
         String region = normalizeAndValidate(requestDto.getRegion(), 1, 50, "Region");
 
         UserEntity userEntity = new UserEntity();
@@ -114,7 +114,7 @@ public class UserService {
         UserEntity userEntity = getCurrentUser();
 
         if (request.getNickname() != null) {
-            String nickname = normalizeAndValidate(request.getNickname(), 1, 50, "Nickname");
+            String nickname = normalizeAndValidate(request.getNickname(), 2, 50, "Nickname");
             userEntity.setNickname(nickname);
         }
 

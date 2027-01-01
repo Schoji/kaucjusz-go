@@ -1,13 +1,16 @@
 package com.kaucjuszGo;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@SpringBootTest
-class KaucjuszGoApplicationTests {
+import org.junit.jupiter.api.Test;
+
+class KaucjuszGoApplicationTests extends IntegrationTest {
 
 	@Test
-	void contextLoads() {
+	void contextLoadsAndAllMigrationsAreApplied() {
+		Integer failed = jdbc.queryForObject(
+				"SELECT count(*) FROM flyway_schema_history WHERE NOT success", Integer.class);
+		assertEquals(0, failed);
 	}
 
 }
