@@ -18,6 +18,9 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
     @Query("SELECT u.role FROM UserEntity u WHERE u.firebaseUid = :firebaseUid AND u.deletedAt IS NULL")
     Optional<UserRole> findActiveRoleByFirebaseUid(@Param("firebaseUid") String firebaseUid);
 
+    @Query("SELECT u.id FROM UserEntity u WHERE u.firebaseUid = :firebaseUid AND u.deletedAt IS NULL")
+    Optional<UUID> findActiveIdByFirebaseUid(@Param("firebaseUid") String firebaseUid);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM UserEntity u WHERE u.id = :id")
     Optional<UserEntity> findByIdForUpdate(@Param("id") UUID id);
