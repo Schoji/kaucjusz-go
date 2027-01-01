@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1130" viewBox="0 0 1800 1130" font-family="Helvetica, Arial, sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#44546A"/></marker><marker id="s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M10 0L0 5L10 10z" fill="#44546A"/></marker></defs><rect width="1800" height="1130" fill="#FFFFFF"/>
+<rect x="40" y="300" width="420" height="560" rx="14" fill="#E6F3EA" stroke="#7DB592" stroke-width="2"/>
+<text x="64" y="342" font-size="28" fill="#2F6B45" text-anchor="start" font-weight="bold">Aplikacja mobilna</text>
+<text x="64" y="372" font-size="20" fill="#1F2A24" text-anchor="start">Flutter (Dart), Android i iOS</text>
+<rect x="64" y="396" width="372" height="56" rx="8" fill="#FFFFFF" stroke="#7DB592" stroke-width="2"/>
+<text x="80" y="431" font-size="21" fill="#1F2A24" text-anchor="start" font-weight="bold">Mapa</text>
+<text x="200" y="431" font-size="17" fill="#44546A" text-anchor="start">kaucjomaty, opinie, nawigacja</text>
+<rect x="64" y="462" width="372" height="56" rx="8" fill="#FFFFFF" stroke="#7DB592" stroke-width="2"/>
+<text x="80" y="497" font-size="21" fill="#1F2A24" text-anchor="start" font-weight="bold">Skanuj</text>
+<text x="200" y="497" font-size="17" fill="#44546A" text-anchor="start">aparat, wynik skanu</text>
+<rect x="64" y="528" width="372" height="56" rx="8" fill="#FFFFFF" stroke="#7DB592" stroke-width="2"/>
+<text x="80" y="563" font-size="21" fill="#1F2A24" text-anchor="start" font-weight="bold">Kaucjusz</text>
+<text x="200" y="563" font-size="17" fill="#44546A" text-anchor="start">karmienie i zabawa</text>
+<rect x="64" y="594" width="372" height="56" rx="8" fill="#FFFFFF" stroke="#7DB592" stroke-width="2"/>
+<text x="80" y="629" font-size="21" fill="#1F2A24" text-anchor="start" font-weight="bold">Ranking</text>
+<text x="200" y="629" font-size="17" fill="#44546A" text-anchor="start">globalny i lokalny</text>
+<rect x="64" y="660" width="372" height="56" rx="8" fill="#FFFFFF" stroke="#7DB592" stroke-width="2"/>
+<text x="80" y="695" font-size="21" fill="#1F2A24" text-anchor="start" font-weight="bold">Ustawienia</text>
+<text x="200" y="695" font-size="17" fill="#44546A" text-anchor="start">motyw, wylogowanie</text>
+<rect x="64" y="744" width="372" height="92" rx="8" fill="#FFFFFF" stroke="#7DB592" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="80" y="776" font-size="20" fill="#1F2A24" text-anchor="start" font-weight="bold">Pamięć telefonu</text>
+<text x="80" y="802" font-size="17" fill="#44546A" text-anchor="start">kolejka akcji zwierzaka offline,</text>
+<text x="80" y="824" font-size="17" fill="#44546A" text-anchor="start">motyw, historia wyszukiwań</text>
+<rect x="640" y="40" width="520" height="120" rx="14" fill="#FBF3DF" stroke="#D9BC74" stroke-width="2"/>
+<text x="664" y="82" font-size="26" fill="#7A5A12" text-anchor="start" font-weight="bold">Firebase Authentication</text>
+<text x="664" y="112" font-size="19" fill="#1F2A24" text-anchor="start">logowanie Google i Facebook,</text>
+<text x="664" y="136" font-size="19" fill="#1F2A24" text-anchor="start">wydawanie tokenów</text>
+<rect x="40" y="980" width="420" height="100" rx="14" fill="#F3F5F7" stroke="#B5BEC9" stroke-width="2"/>
+<text x="64" y="1020" font-size="24" fill="#44546A" text-anchor="start" font-weight="bold">Usługi map</text>
+<text x="64" y="1050" font-size="18" fill="#1F2A24" text-anchor="start">kafelki Carto, zewnętrzna aplikacja map</text>
+<rect x="600" y="250" width="800" height="790" rx="18" fill="#FFFFFF" stroke="#B5BEC9" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="624" y="286" font-size="22" fill="#44546A" text-anchor="start" font-weight="bold">Serwer (Docker Compose)</text>
+<rect x="640" y="310" width="720" height="430" rx="14" fill="#E6EFF8" stroke="#86ADD0" stroke-width="2"/>
+<text x="664" y="350" font-size="28" fill="#2B5C8A" text-anchor="start" font-weight="bold">Backend REST API</text>
+<text x="664" y="380" font-size="20" fill="#1F2A24" text-anchor="start">Java 21, Spring Boot 4</text>
+<rect x="664" y="400" width="672" height="52" rx="8" fill="#FFFFFF" stroke="#86ADD0" stroke-width="2"/>
+<text x="680" y="433" font-size="20" fill="#1F2A24" text-anchor="start" font-weight="bold">Spring Security: sprawdzenie tokena Firebase</text>
+<rect x="664" y="468" width="216" height="66" rx="8" fill="#FFFFFF" stroke="#86ADD0" stroke-width="2"/>
+<text x="678" y="496" font-size="20" fill="#1F2A24" text-anchor="start" font-weight="bold">Użytkownicy</text>
+<text x="678" y="521" font-size="17" fill="#44546A" text-anchor="start">konto, profil</text>
+<rect x="892" y="468" width="216" height="66" rx="8" fill="#FFFFFF" stroke="#86ADD0" stroke-width="2"/>
+<text x="906" y="496" font-size="20" fill="#1F2A24" text-anchor="start" font-weight="bold">Kaucjomaty</text>
+<text x="906" y="521" font-size="17" fill="#44546A" text-anchor="start">lista, opinie, import</text>
+<rect x="1120" y="468" width="216" height="66" rx="8" fill="#FFFFFF" stroke="#86ADD0" stroke-width="2"/>
+<text x="1134" y="496" font-size="20" fill="#1F2A24" text-anchor="start" font-weight="bold">Zwierzak</text>
+<text x="1134" y="521" font-size="17" fill="#44546A" text-anchor="start">stan, synchronizacja</text>
+<rect x="664" y="544" width="216" height="66" rx="8" fill="#FFFFFF" stroke="#86ADD0" stroke-width="2"/>
+<text x="678" y="572" font-size="20" fill="#1F2A24" text-anchor="start" font-weight="bold">Punkty</text>
+<text x="678" y="597" font-size="17" fill="#44546A" text-anchor="start">saldo, historia</text>
+<rect x="892" y="544" width="216" height="66" rx="8" fill="#FFFFFF" stroke="#86ADD0" stroke-width="2"/>
+<text x="906" y="572" font-size="20" fill="#1F2A24" text-anchor="start" font-weight="bold">Rankingi</text>
+<text x="906" y="597" font-size="17" fill="#44546A" text-anchor="start">globalny, lokalny</text>
+<rect x="1120" y="544" width="216" height="66" rx="8" fill="#FFFFFF" stroke="#86ADD0" stroke-width="2"/>
+<text x="1134" y="572" font-size="20" fill="#1F2A24" text-anchor="start" font-weight="bold">Paragony</text>
+<text x="1134" y="597" font-size="17" fill="#44546A" text-anchor="start">przyjęcie, status</text>
+<rect x="664" y="626" width="672" height="98" rx="8" fill="#FFFFFF" stroke="#86ADD0" stroke-width="2"/>
+<text x="680" y="658" font-size="20" fill="#1F2A24" text-anchor="start" font-weight="bold">Sprawdzanie paragonów w tle</text>
+<text x="680" y="684" font-size="18" fill="#44546A" text-anchor="start">kod kreskowy (ZXing), tekst (Tesseract OCR), reguły,</text>
+<text x="680" y="708" font-size="18" fill="#44546A" text-anchor="start">ocena 0–100, blokada duplikatów, punkty</text>
+<rect x="640" y="860" width="440" height="150" rx="14" fill="#E6EFF8" stroke="#86ADD0" stroke-width="2"/>
+<text x="664" y="902" font-size="26" fill="#2B5C8A" text-anchor="start" font-weight="bold">Baza danych</text>
+<text x="664" y="932" font-size="20" fill="#1F2A24" text-anchor="start">PostgreSQL 16 + PostGIS</text>
+<text x="664" y="960" font-size="18" fill="#44546A" text-anchor="start">migracje Flyway V1–V11</text>
+<rect x="1110" y="860" width="250" height="150" rx="14" fill="#E6EFF8" stroke="#86ADD0" stroke-width="2"/>
+<text x="1130" y="902" font-size="26" fill="#2B5C8A" text-anchor="start" font-weight="bold">Zdjęcia</text>
+<text x="1130" y="932" font-size="20" fill="#1F2A24" text-anchor="start">dysk serwera</text>
+<text x="1130" y="960" font-size="18" fill="#44546A" text-anchor="start">usuwane po 100 dniach</text>
+<rect x="1560" y="430" width="220" height="120" rx="14" fill="#F3F5F7" stroke="#B5BEC9" stroke-width="2"/>
+<text x="1580" y="472" font-size="24" fill="#44546A" text-anchor="start" font-weight="bold">mapakaucji.pl</text>
+<text x="1580" y="504" font-size="18" fill="#1F2A24" text-anchor="start">publiczna lista</text>
+<text x="1580" y="528" font-size="18" fill="#1F2A24" text-anchor="start">kaucjomatów (JSON)</text>
+<path d="M250 300L250 100L640 100" stroke="#44546A" stroke-width="2.5" fill="none" marker-end="url(#a)" marker-start="url(#s)"/>
+<rect x="315.2" y="70" width="169.6" height="32" fill="#FFFFFF"/>
+<text x="400" y="92" font-size="18" fill="#44546A" text-anchor="middle">logowanie, token</text>
+<path d="M460 520L640 520" stroke="#44546A" stroke-width="2.5" fill="none" marker-end="url(#a)" marker-start="url(#s)"/>
+<rect x="464.4" y="448" width="131.2" height="56" fill="#FFFFFF"/>
+<text x="530" y="470" font-size="18" fill="#44546A" text-anchor="middle">HTTPS / JSON</text>
+<text x="530" y="494" font-size="18" fill="#44546A" text-anchor="middle">token Bearer</text>
+<path d="M1000 310L1000 160" stroke="#44546A" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="848.0" y="190" width="304.0" height="32" fill="#FFFFFF"/>
+<text x="1000" y="212" font-size="18" fill="#44546A" text-anchor="middle">weryfikacja tokena (Admin SDK)</text>
+<path d="M1560 490L1360 490" stroke="#44546A" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="1415.4" y="418" width="131.2" height="56" fill="#FFFFFF"/>
+<text x="1481" y="440" font-size="18" fill="#44546A" text-anchor="middle">import</text>
+<text x="1481" y="464" font-size="18" fill="#44546A" text-anchor="middle">przy starcie</text>
+<path d="M860 740L860 860" stroke="#44546A" stroke-width="2.5" fill="none" marker-end="url(#a)" marker-start="url(#s)"/>
+<rect x="808.8" y="784" width="102.39999999999999" height="32" fill="#FFFFFF"/>
+<text x="860" y="806" font-size="18" fill="#44546A" text-anchor="middle">JPA / SQL</text>
+<path d="M1235 740L1235 860" stroke="#44546A" stroke-width="2.5" fill="none" marker-end="url(#a)" marker-start="url(#s)"/>
+<rect x="1159.8" y="784" width="150.4" height="32" fill="#FFFFFF"/>
+<text x="1235" y="806" font-size="18" fill="#44546A" text-anchor="middle">zapis i odczyt</text>
+<path d="M250 860L250 980" stroke="#44546A" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="174.8" y="904" width="150.4" height="32" fill="#FFFFFF"/>
+<text x="250" y="926" font-size="18" fill="#44546A" text-anchor="middle">kafelki, trasa</text>
+</svg>
