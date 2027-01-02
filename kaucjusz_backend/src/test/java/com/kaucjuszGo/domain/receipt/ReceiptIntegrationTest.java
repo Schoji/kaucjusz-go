@@ -119,6 +119,56 @@ class ReceiptIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.items.length()").value(1));
     }
 
+    /** Kaufland code has no amount in it, so the amount comes only from OCR. */
+    private static String kauflandBarcode() {
+        long number = ThreadLocalRandom.current().nextLong(10_000_000_000_000L, 99_999_999_999_999L);
+        return "96704849041840" + number;
+    }
+
+    @Test
+    void betterPhotoAfterUnreadableAmountGivesPoints() throws Exception {
+        byte[] image = receiptImage(kauflandBarcode());
+        when(ocrEngine.recognizeFullText(any())).thenReturn(Optional.empty());
+        when(ocrEngine.recognizeText(any())).thenReturn(Optional.empty());
+        String blurred = scan(image);
+        assertEquals("DO_WERYFIKACJI", JsonPath.read(blurred, "$.status"));
+
+        ocrReturns("KAUFLAND", "7,50", LocalDate.now());
+        String sharp = scan(image);
+
+        assertEquals("ZAAKCEPTOWANY", JsonPath.read(sharp, "$.status"), sharp);
+        assertEquals(150, JsonPath.<Integer>read(sharp, "$.pointsAwarded"));
+        String third = scan(image);
+        assertEquals("DUPLICATE_RECEIPT", JsonPath.read(third, "$.rejectionReason"));
+        mockMvc.perform(as(token, get("/api/points/balance")))
+                .andExpect(jsonPath("$.currentPoints").value(150));
+    }
+
+    @Test
+    void betterPhotoAfterMisreadAmountGivesPoints() throws Exception {
+        byte[] image = receiptImage(lidlBarcode(750));
+        ocrReturns("LIDL", "1,50", LocalDate.now());
+        assertEquals("DO_WERYFIKACJI", JsonPath.read(scan(image), "$.status"));
+
+        ocrReturns("LIDL", "7,50", LocalDate.now());
+        String sharp = scan(image);
+
+        assertEquals("ZAAKCEPTOWANY", JsonPath.read(sharp, "$.status"), sharp);
+        assertEquals(150, JsonPath.<Integer>read(sharp, "$.pointsAwarded"));
+    }
+
+    @Test
+    void receiptWaitingForVerificationStaysBlockedForOtherUsers() throws Exception {
+        byte[] image = receiptImage(lidlBarcode(750));
+        ocrReturns("LIDL", "1,50", LocalDate.now());
+        scan(image);
+
+        token = registerUser("Obcy", "zachodniopomorskie");
+        ocrReturns("LIDL", "7,50", LocalDate.now());
+
+        assertEquals("DUPLICATE_RECEIPT", JsonPath.read(scan(image), "$.rejectionReason"));
+    }
+
     @Test
     void suspiciousReceiptsWaitForVerificationWithoutPoints() throws Exception {
         ocrReturns("LIDL", "160,00", LocalDate.now());
