@@ -120,6 +120,11 @@ public class ReceiptDeduplicationService {
             );
         }
 
+        if (command.targetStatus().blocksDuplicateBarcode() && normalizedBarcodeHash != null) {
+            receiptRepository.releaseUnverifiedScans(
+                    normalizedBarcodeHash, entity.getUser().getId(), command.scanId());
+        }
+
         if (command.targetStatus().blocksDuplicateBarcode()
                 && normalizedBarcodeHash != null
                 && receiptRepository.existsByBarcodeHashAndStatusInAndIdNot(

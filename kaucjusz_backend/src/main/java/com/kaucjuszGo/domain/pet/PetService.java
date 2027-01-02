@@ -54,8 +54,8 @@ public class PetService {
 
     @Transactional public PetSyncResponseDto syncActions(PetSyncRequestDto request){
 
-        UUID currentUserId = userService.getCurrentUser().getId();
-        UserEntity user = userService.getActiveUserForUpdate(currentUserId);
+        UserEntity user = userService.getCurrentUserForUpdate();
+        UUID currentUserId = user.getId();
         PetEntity pet = petRepository.findByUserIdForUpdate(currentUserId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found"));
 
         Instant serverNow = clock.instant().truncatedTo(ChronoUnit.SECONDS);
@@ -129,7 +129,7 @@ public class PetService {
 
     @Transactional 
     public PetStateResponseDto updateCurrentUserPet(UpdatePetRequestDto request){
-        UserEntity user = userService.getActiveUserForUpdate(userService.getCurrentUser().getId());
+        UserEntity user = userService.getCurrentUserForUpdate();
         PetEntity pet = petRepository.findByUserIdForUpdate(user.getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found"));
         Instant serverNow = clock.instant().truncatedTo(ChronoUnit.SECONDS);
 

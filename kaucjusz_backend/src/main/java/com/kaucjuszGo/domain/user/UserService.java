@@ -57,7 +57,7 @@ public class UserService {
     @Transactional
     public UserProfileResponseDto syncUser() {
 
-        UserEntity userEntity = getCurrentUser();
+        UserEntity userEntity = getCurrentUserForUpdate();
 
         String photoUrl = firebaseUserService.getCurrentUserPhotoUrl();
 
@@ -111,7 +111,7 @@ public class UserService {
 
     @Transactional
     public UserProfileResponseDto updateCurrentUser(UpdateUserRequestDto request) {
-        UserEntity userEntity = getCurrentUser();
+        UserEntity userEntity = getCurrentUserForUpdate();
 
         if (request.getNickname() != null) {
             String nickname = normalizeAndValidate(request.getNickname(), 2, 50, "Nickname");
@@ -130,6 +130,17 @@ public class UserService {
         userRepository.saveAndFlush(userEntity);
 
         return UserProfileResponseDto.fromEntity(userEntity, photoUrl);
+    }
+
+    /**
+     * Locks the row before the entity is loaded. Loading it first would keep the old
+     * points in the persistence context and overwrite points awarded in the meantime.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UserEntity getCurrentUserForUpdate() {
+        UUID userId = userRepository.findActiveIdByFirebaseUid(firebaseUserService.getCurrentUserId())
+                .orElseThrow(() -> new UserNotRegisteredException("User not found in database"));
+        return getActiveUserForUpdate(userId);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

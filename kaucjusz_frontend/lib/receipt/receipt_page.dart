@@ -24,7 +24,7 @@ Future<CameraController> initCamera() async {
 
   final controller = CameraController(
     cam,
-    ResolutionPreset.high,
+    ResolutionPreset.veryHigh,
     enableAudio: false,
   );
   await controller.initialize();
@@ -167,7 +167,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
                   semanticsLabel: 'My SVG Image',
                   colorFilter: ColorFilter.mode(Colors.black, BlendMode.srcIn),
                   height: 200,
-                  width: 200,
+                  width: 300,
                 ),
               ),
               Align(

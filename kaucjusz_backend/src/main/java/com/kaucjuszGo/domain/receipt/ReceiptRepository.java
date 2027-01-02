@@ -24,5 +24,18 @@ public interface ReceiptRepository extends JpaRepository<ReceiptEntity, UUID> {
     @Query("UPDATE ReceiptEntity r SET r.status = :processing WHERE r.id = :id AND r.status = :pending")
     int updateReceiptEntity(@Param("id") UUID id, @Param("processing") ReceiptScanStatus processing, @Param("pending") ReceiptScanStatus pending);
 
+    /** A better photo replaces the same user's scan that is still waiting for verification. */
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            UPDATE ReceiptEntity r
+            SET r.status = com.kaucjuszGo.domain.receipt.ReceiptScanStatus.ODRZUCONY,
+                r.rejectionReason = com.kaucjuszGo.domain.receipt.ReceiptRejectionReason.DUPLICATE_RECEIPT
+            WHERE r.barcodeHash = :barcodeHash
+              AND r.user.id = :userId
+              AND r.id <> :newScanId
+              AND r.status = com.kaucjuszGo.domain.receipt.ReceiptScanStatus.DO_WERYFIKACJI
+            """)
+    int releaseUnverifiedScans(@Param("barcodeHash") String barcodeHash, @Param("userId") UUID userId, @Param("newScanId") UUID newScanId);
+
     List<ReceiptEntity> findTop100ByImagePathIsNotNullAndScannedAtBeforeOrderByScannedAtAsc(Instant cutoff);
 }
